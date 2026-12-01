@@ -1,272 +1,257 @@
 /* ==========================================================================
-   UMA KUMBHANIYA — WORLD-CLASS INTERACTIVE & INTELLIGENT PLATFORM
+   UMA KUMBHANIYA — FRONTEND APPLICATION
+   Single-source-of-truth driven by /data/restaurant_db.json
    ========================================================================== */
 
-document.addEventListener('DOMContentLoaded', () => {
-  let scrollTicking = false;
+document.addEventListener('DOMContentLoaded', async () => {
+  'use strict';
 
   // ------------------------------------------------------------------------
-  // Lightweight Analytics Architecture
+  // 1. Safe Helpers & Toast
   // ------------------------------------------------------------------------
-  const UMAAnalytics = {
-    track(eventName, eventData = {}) {
-      const payload = {
-        event: eventName,
-        data: eventData,
-        timestamp: new Date().toISOString(),
-      };
-      try {
-        window.dispatchEvent(new CustomEvent('uma_analytics', { detail: payload }));
-        const events = JSON.parse(sessionStorage.getItem('uma_analytics_events') || '[]');
-        events.push(payload);
-        if (events.length > 50) events.shift();
-        sessionStorage.setItem('uma_analytics_events', JSON.stringify(events));
-      } catch (e) {
-        // Safe fail
-      }
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById('toastNotification');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      toast.classList.remove('show');
+    }, 2800);
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
     }
-  };
+  }
 
-  UMAAnalytics.track('page_view', { path: window.location.pathname });
+  window.addEventListener('unhandledrejection', (event) => {
+    console.warn('[UMA Kumbhaniya] Unhandled async error:', event.reason?.message || event.reason);
+  });
+
+  // Fallback for any failed food/gallery image load without causing layout collapse
+  document.addEventListener('error', (event) => {
+    const img = event.target;
+    if (img && img.tagName === 'IMG' && !img.dataset.fallbackApplied) {
+      img.dataset.fallbackApplied = '1';
+      img.src = 'assets/brand/logo.png';
+    }
+  }, true);
 
   // ------------------------------------------------------------------------
-  // Language Switcher Engine (English ↔ Gujarati)
+  // 2. Centralized Data Loading
+  // ------------------------------------------------------------------------
+  let db = { restaurant: {}, categories: [], menu: [], faqs: [], website_content: [] };
+  try {
+    const res = await fetchWithTimeout('/data/restaurant_db.json', { cache: 'no-cache' }, 8000);
+    if (res.ok) {
+      db = await res.json();
+    } else {
+      console.warn('[UMA Kumbhaniya] Menu data request returned HTTP', res.status);
+    }
+  } catch (err) {
+    console.warn('Could not load restaurant_db.json:', err?.message || err);
+  }
+
+  const restaurant = db.restaurant || {};
+  const menuItems = Array.isArray(db.menu) ? db.menu : [];
+  const whatsappNumber = restaurant.whatsapp_number || '919099128700';
+  const restaurantPhone = restaurant.phone || '+91 90991 28700';
+  const restaurantLat = restaurant.coordinates?.latitude || 21.8421255;
+  const restaurantLng = restaurant.coordinates?.longitude || 71.2986685;
+
+  // ------------------------------------------------------------------------
+  // 3. Language Switcher (English ↔ Gujarati)
   // ------------------------------------------------------------------------
   const langTranslations = {
     en: {
       navHome: 'Home',
-      navOfferings: 'Offerings',
+      navSpecialities: 'Our Specialities',
       navMenu: 'Menu',
-      navVisit: 'Visit',
-      navContact: 'Contact',
+      navAbout: 'About Us',
       navGallery: 'Gallery',
-      navCta: '<i class="fas fa-utensils"></i> Explore Menu',
-      btnShareNav: '<i class="fas fa-share-nodes"></i> Share Website',
-
-      // Hero
-      heroSub: 'An Experience Worth Tasting',
-      heroTagline: 'Where Every Bite Tells a Story of Tradition &amp; Love',
-      heroCtaMenu: '<i class="fas fa-utensils"></i> Explore Menu',
-      heroCtaVisit: '<i class="fas fa-compass"></i> Visit Us',
-      heroCtaAi: '<i class="fas fa-sparkles"></i> Ask TasteAI',
-
-      // Quick Actions
+      navContact: 'Contact',
+      navOrderCta: '<i class="fab fa-whatsapp" aria-hidden="true"></i> Order Now',
+      btnShareNav: '<i class="fas fa-share-nodes" aria-hidden="true"></i> Share',
+      heroEyebrow: 'ઉમા કુંભણીયા &amp; કોઠી આઈસ્ક્રીમ • બાબરા, ગુજરાત',
+      heroLead: 'Authentic Gujarati Kumbhaniya &amp; hot Bhajiya fried fresh to order with signature Red &amp; Green chutney, paired with chilled drinks and Kothi Ice Cream supplied by Shraddha Kothi Icecream.',
+      heroMetricFresh: 'Hot Batches Daily',
+      heroCtaMenu: '<i class="fas fa-utensils" aria-hidden="true"></i> Explore Menu',
+      heroCtaVisit: '<i class="fas fa-location-arrow" aria-hidden="true"></i> Visit Us',
+      heroCtaAi: '<i class="fas fa-sparkles" aria-hidden="true"></i> Ask TasteAI',
       qaCall: 'Call Directly',
+      qaWhatsapp: 'WhatsApp Us',
       qaHours: 'Opening Hours',
       qaDirections: 'Get Directions',
-      qaReview: 'Google Reviews',
-      qaReviewSub: 'Rate &amp; Review Us',
-      qaShare: 'Share Website',
-      qaShareSub: 'WhatsApp &amp; Socials',
-
-      // Share Modal
-      shareTitle: '<i class="fas fa-share-nodes" style="color: var(--gold-primary);"></i> Share UMA Kumbhaniya',
-      shareSub: 'Spread the word about authentic Gujarati Kumbhaniya &amp; Ice Cream in Babra!',
-      copyLinkBtn: 'Copy Link',
-
-      // Quote Section
-      quoteText: 'Hot snacks, cool treats, and warm smiles — where every bite brings you back for more.',
-      quoteAuthor: '✦ The Legacy of UMA Kumbhaniya • Babra ✦',
-
-      // Offerings Section
-      eyebrowStory: '✦ Signature Offerings ✦',
-      titleStory: 'The UMA <em>Experience</em>',
-      subtitleStory: 'Explore our core culinary offerings made fresh daily',
-      card1Badge: '01 • Specialty',
-      card1Title: 'કુંભણીયા / ભજીયા',
-      card1Desc: 'Crispy, spiced Gujarati Kumbhaniya, Patti Marcha, &amp; Stuffed Chili Fry made fresh to order.',
-      card1Price: 'Starting at ₹50',
-      card2Badge: '02 • Artisanal',
-      card2Title: 'Artisanal Ice Creams',
-      card2Desc: 'Rich, creamy house-crafted cups including Special Gotalo, Malai, Mawa Badam, and American Dryfruit.',
-      card2Price: '₹30 – ₹40 / cup',
-      card3Badge: '03 • On The Go',
-      card3Title: 'Candies &amp; Cones',
-      card3Desc: 'Authentic Mawa Malai, Mawa Topra, Jamun, Oreo, Raspberry sticks and crispy Chocolate Cones.',
-      card3Price: '₹15 – ₹35 each',
-      card4Badge: '04 • Chilled',
-      card4Title: 'Chilled Beverages',
-      card4Desc: 'Cool off with authentic Gujarati Sosyo, chilled Spiced Chaas (Buttermilk), Thums Up, Sprite, &amp; Maaza.',
-      card4Price: 'All at ₹20',
-
-      // Menu Section
-      eyebrowMenu: '✦ What We Serve ✦',
-      titleMenu: 'Our Signature <em>Menu</em>',
-      subtitleMenu: 'Handcrafted authentic Gujarati snacks, rich ice creams, and refreshing beverages',
-      tabAll: '<i class="fas fa-th"></i> All Items <span class="tab-count">27</span>',
-      tabBhajiya: '<i class="fas fa-pepper-hot"></i> કુંભણીયા / ભજીયા <span class="tab-count">6</span>',
-      tabIcecream: '<i class="fas fa-ice-cream"></i> Ice Cream <span class="tab-count">16</span>',
-      tabDrinks: '<i class="fas fa-glass-water"></i> Drinks <span class="tab-count">5</span>',
-      searchPlaceholder: 'Search menu (e.g. કુંભણીયા, મલાઈ, છાસ)...',
-      btnViewMore: '<i class="fas fa-chevron-down"></i> View More Items',
-      btnFullMenu: '<i class="fas fa-book-open"></i> Complete Menu',
-      btnDownloadPdf: '<i class="fas fa-download"></i> Download Menu PDF',
-
-      // Visit Section
-      eyebrowVisit: '✦ Welcome to Babra ✦',
-      titleVisit: 'Plan Your <em>Visit</em>',
-      subtitleVisit: 'Everything you need for an authentic culinary experience',
-      visitCard1Title: 'Operating Hours',
-      visitCard1Lead: 'Freshly prepared evening snacks and desserts every day.',
-      visitList1: '<i class="fas fa-check"></i> Fresh batch fried continuously',
-      visitList2: '<i class="fas fa-check"></i> Chilled handcrafted ice creams',
-      visitList3: '<i class="fas fa-check"></i> Takeaway &amp; dine-in available',
-      visitCard2Title: 'Live Distance',
-      visitCard2Lead: 'Calculate your exact driving distance to UMA Kumbhaniya.',
-      btnFindDistance: '<i class="fas fa-map-pin"></i> Find My Distance',
-      btnOpenNav: '<i class="fas fa-diamond-turn-right"></i> Open Navigation',
-      visitCard3Title: 'Authentic Hospitality',
-      visitCard3Lead: 'Experience true Saurashtra warmth and freshly prepared traditional recipes.',
-      btnCallUs: '<i class="fas fa-phone-alt"></i> Call +91 90991 28700',
-
-      // Contact Section
-      eyebrowContact: '✦ Connect With Us ✦',
+      eyebrowSpecialities: 'Our Specialities',
+      titleSpecialities: 'What We Serve in <em>Babra</em>',
+      subtitleSpecialities: 'Freshly fried Gujarati bhajiya with Red &amp; Green chutney, cold drinks, and Kothi ice cream supplied by Shraddha Kothi Icecream.',
+      spec1Tag: 'Signature Hot Snacks',
+      spec1Title: 'Kumbhaniya &amp; Bhajiya',
+      spec1Desc: 'Crisp Kumbhaniya, Patti Marcha, Bharela Marcha, Methi Bhajiya, Bateta Puri, French Fries &amp; Ring Bhajiya served with Red &amp; Green chutney.',
+      spec2Tag: 'Shraddha Kothi Icecream',
+      spec2Title: 'Kothi Ice Cream',
+      spec2Desc: 'Rich Kothi flavors supplied by Shraddha Kothi Icecream — Special Gotalo, Mawa Badam, Pineapple, American Dryfruit, UMA Special, Chocolate &amp; Sitafal.',
+      spec3Tag: 'Sticks &amp; Cones',
+      spec3Title: 'Candies &amp; Cones',
+      spec3Desc: 'Mawa Malai, Mawa Topra, Jamun, Oreo, Chikoo, Strawberry, Amul Frostik, Raspberry candies and crispy Chocolate Cone.',
+      spec4Tag: 'Chilled Pairings',
+      spec4Title: 'Cold Drinks &amp; Thandi Chaas',
+      spec4Desc: 'Refresh alongside hot bhajiya with chilled Thandi Chaas, Gujarati Sosyo, Thums Up, Sprite, and Maaza.',
+      popularTitle: 'Popular Menu Favorites',
+      popularSub: 'Customer favorites across bhajiya, Kothi ice cream, and chilled drinks',
+      popularSeeAll: 'Browse Full Menu <i class="fas fa-arrow-right" aria-hidden="true"></i>',
+      eyebrowMenu: 'Complete Menu',
+      titleMenu: 'Freshly Made <em>Every Evening</em>',
+      subtitleMenu: 'Browse all 28 items, filter by category, check pack sizes, or build a WhatsApp takeaway inquiry.',
+      searchPlaceholder: 'Search menu (e.g. કુંભણીયા, Ring Bhajiya, Gotalo, Chikoo, Chaas)...',
+      btnAvailFilter: 'Available Only',
+      menuSupplierNote: '<i class="fas fa-info-circle" aria-hidden="true"></i> Kothi Ice Creams supplied by <strong>Shraddha Kothi Icecream</strong> • Chutney: Red &amp; Green',
+      btnFullMenu: '<i class="fas fa-book-open" aria-hidden="true"></i> Complete Price List',
+      btnDownloadPdf: '<i class="fas fa-download" aria-hidden="true"></i> Download Menu PDF',
+      eyebrowAbout: 'About UMA Kumbhaniya',
+      titleAbout: 'Authentic Gujarati Snacks &amp; <em>Kothi Ice Cream</em> in Babra',
+      aboutPara1: '<strong>UMA Kumbhaniya (<span lang="gu">ઉમા કુંભણીયા</span>)</strong> is a pure vegetarian Gujarati Bhajiya, snacks, cold drinks, and ice cream shop located in Babra, Gujarat. Every evening from 4:00 PM to 11:45 PM, we prepare hot, crisp Kumbhaniya and assorted Bhajiya batches fresh to order.',
+      aboutPara2: 'Our signature bhajiya — from Kumbhaniya and Methi Bhajiya to stuffed Bharela Marcha and Ring Bhajiya — are served hot with our Red chutney and Green chutney. To complete the visit, we serve Kothi ice creams, family packs, stick candies, and cones supplied by <strong>Shraddha Kothi Icecream</strong> alongside chilled Thandi Chaas and cold drinks.',
+      aboutPillar1: '100% Pure Vegetarian Gujarati kitchen',
+      aboutPillar2: 'Fresh evening batches with Red &amp; Green chutney',
+      aboutPillar3: 'Ice cream supplied by Shraddha Kothi Icecream',
+      aboutPillar4: 'Friendly walk-in service &amp; takeaway inquiries',
+      eyebrowReviews: 'Customer Reviews',
+      titleReviews: 'Verified on <em>Google</em>',
+      subtitleReviews: 'Genuine customer feedback from our Google Business Profile',
+      btnWriteReview: '<i class="fab fa-google" aria-hidden="true"></i> View / Write Google Review',
+      eyebrowGallery: 'Food Gallery',
+      titleGallery: 'Fresh From Our <em>Kitchen &amp; Counter</em>',
+      subtitleGallery: 'Tap any photograph to view it larger',
+      eyebrowContact: 'Location &amp; Contact',
       titleContact: 'Visit Us in <em>Babra</em>',
-      subtitleContact: 'We look forward to serving you with warmth and tradition',
-      contactAddrTitle: 'Location &amp; Address',
-      contactPhoneTitle: 'Phone Number',
-      contactHoursTitle: 'Operating Hours',
+      subtitleContact: 'Walk-in dining and takeaway orders daily from 4:00 PM to 11:45 PM',
+      contactAddrTitle: 'Address &amp; Location',
+      contactPhoneTitle: 'Phone &amp; WhatsApp',
+      contactHoursTitle: 'Opening Hours',
+      visitCard2Lead: '<i class="fas fa-route" aria-hidden="true"></i> Check your distance to UMA Kumbhaniya',
+      btnFindDistance: '<i class="fas fa-location-crosshairs" aria-hidden="true"></i> Find Distance',
+      btnCallUs: '<i class="fas fa-phone-alt" aria-hidden="true"></i> Call Shop',
+      btnOpenNav: '<i class="fas fa-diamond-turn-right" aria-hidden="true"></i> Get Directions',
       contactFormTitle: 'Send Us a Message',
-      contactFormSub: 'Have a question or feedback? Drop us a note below.',
+      contactFormSub: 'Have a question, takeaway inquiry, or feedback? Send us a note below.',
       lblFormName: 'Your Name <span class="required">*</span>',
       lblFormPhone: 'Phone Number <span class="required">*</span>',
       lblFormMsg: 'Your Message <span class="required">*</span>',
       phFormName: 'Enter your full name',
       phFormPhone: 'Enter 10-digit mobile number',
       phFormMsg: 'Tell us how we can help...',
-      btnSendMsg: '<i class="fas fa-paper-plane"></i> Send Message',
-      reviewBannerTitle: 'Loved Our Gujarati Food?',
-      reviewBannerText: 'Share your experience and leave a 5-star review on our official Google Maps page!',
-      btnWriteReview: '<i class="fab fa-google"></i> Write a Google Review',
-
-      // Gallery Section
-      eyebrowGallery: '✦ Visual Feast ✦',
-      titleGallery: 'Moments &amp; <em>Tradition</em>',
-      subtitleGallery: 'A glimpse into the craft, ingredients, and warmth at UMA Kumbhaniya',
-
-      // Footer
-      footerText: 'Authentic Gujarati taste, handcrafted Kumbhaniya &amp; Bhajiya, pure artisanal ice creams, and chilled refreshments in Babra.',
+      btnSendMsg: '<i class="fas fa-paper-plane" aria-hidden="true"></i> Send Message',
+      footerText: 'Freshly fried Gujarati Kumbhaniya &amp; Bhajiya with Red &amp; Green chutney, chilled drinks, and Kothi ice creams supplied by Shraddha Kothi Icecream in Babra.',
       footerNavTitle: 'Quick Navigation',
-      footerContactTitle: 'Contact Details',
-      footerCopyright: '© 2025 UMA Kumbhaniya. All Rights Reserved. | Crafted with <i class="fas fa-heart" style="color: #C9A227;"></i> in Babra'
+      footerContactTitle: 'Shop Information',
+      footerCopyright: '© 2026 UMA Kumbhaniya, Babra. All Rights Reserved.',
+      shareTitle: '<i class="fas fa-share-nodes" aria-hidden="true"></i> Share UMA Kumbhaniya',
+      shareSub: 'Share UMA Kumbhaniya\'s menu &amp; location in Babra with friends and family!',
+      copyLinkBtn: 'Copy Link'
     },
-
     gu: {
       navHome: 'હોમ',
-      navOfferings: 'સ્પેશિયાલિટી',
+      navSpecialities: 'અમારી વિશેષતા',
       navMenu: 'મેનુ',
-      navVisit: 'મુલાકાત',
-      navContact: 'સંપર્ક',
+      navAbout: 'અમારા વિશે',
       navGallery: 'ગેલેરી',
-      navCta: '<i class="fas fa-utensils"></i> મેનુ જુઓ',
-      btnShareNav: '<i class="fas fa-share-nodes"></i> વેબસાઇટ શેર કરો',
-
-      // Hero
-      heroSub: 'અસલી સ્વાદ અને પરંપરાનો અનુભવ',
-      heroTagline: 'જ્યાં દરેક બાઈટમાં સૌરાષ્ટ્રની પરંપરા અને પ્રેમનો અસલી સ્વાદ છે',
-      heroCtaMenu: '<i class="fas fa-utensils"></i> મેનુ જુઓ',
-      heroCtaVisit: '<i class="fas fa-compass"></i> મુલાકાત લો',
-      heroCtaAi: '<i class="fas fa-sparkles"></i> પૂછો TasteAI',
-
-      // Quick Actions
+      navContact: 'સંપર્ક',
+      navOrderCta: '<i class="fab fa-whatsapp" aria-hidden="true"></i> ઓર્ડર કરો',
+      btnShareNav: '<i class="fas fa-share-nodes" aria-hidden="true"></i> શેર કરો',
+      heroEyebrow: 'ઉમા કુંભણીયા &amp; કોઠી આઈસ્ક્રીમ • બાબરા, ગુજરાત',
+      heroLead: 'બાબરામાં ગરમાગરમ તાજા કુંભણીયા અને ભજીયા ખાસ લાલ અને લીલી ચટણી સાથે, ઠંડી છાસ-કોલ્ડ્રિંક્સ અને શ્રદ્ધા કોઠી આઈસ્ક્રીમ દ્વારા સપ્લાય કરાયેલ કોઠી આઈસ્ક્રીમ.',
+      heroMetricFresh: 'દરરોજ તાજા ગરમાગરમ બેચ',
+      heroCtaMenu: '<i class="fas fa-utensils" aria-hidden="true"></i> મેનુ જુઓ',
+      heroCtaVisit: '<i class="fas fa-location-arrow" aria-hidden="true"></i> મુલાકાત લો',
+      heroCtaAi: '<i class="fas fa-sparkles" aria-hidden="true"></i> TasteAI ને પૂછો',
       qaCall: 'સીધો કોલ કરો',
-      qaHours: 'સમયપત્રક',
-      qaDirections: 'રસ્તો મેળવો',
-      qaReview: 'ગૂગલ રિવ્યુ',
-      qaReviewSub: 'અમને રેટિંગ આપો',
-      qaShare: 'વેબસાઇટ શેર કરો',
-      qaShareSub: 'વોટ્સએપ અને સોશ્યલ',
-
-      // Share Modal
-      shareTitle: '<i class="fas fa-share-nodes" style="color: var(--gold-primary);"></i> ઉમા કુંભણીયા શેર કરો',
-      shareSub: 'બાબરાના અસલી ગરમાગરમ કુંભણીયા ભજીયા અને આઈસ્ક્રીમ તમારા મિત્રો સાથે શેર કરો!',
-      copyLinkBtn: 'લિંક કોપી કરો',
-
-      // Quote Section
-      quoteText: 'ગરમાગરમ ભજીયા, ઠંડા આઈસ્ક્રીમ અને ભાવભર્યું સ્વાગત — જેનો અસલી સ્વાદ તમને વારંવાર યાદ આવશે.',
-      quoteAuthor: '✦ ઉમા કુંભણીયા • બાબરા ની વિરાસત ✦',
-
-      // Offerings Section
-      eyebrowStory: '✦ મુખ્ય સ્પેશિયાલિટી ✦',
-      titleStory: 'ઉમા નો <em>અનુભવ</em>',
-      subtitleStory: 'દરરોજ સાંજે ઓર્ડર મુજબ તાજી બનાવાતી આપણી ખાસ વાનગીઓ',
-      card1Badge: '૦૧ • કુંભણીયા સ્પેશિયલ',
-      card1Title: 'કુંભણીયા / ભજીયા',
-      card1Desc: 'ગરમાગરમ કુંભણીયા, પટ્ટી મરચા અને ભરેલા મરચા ઓર્ડર મુજબ તાજા ફ્રાય કરાય છે.',
-      card1Price: 'માત્ર ₹50 થી શરૂ',
-      card2Badge: '૦૨ • હસ્તનિર્મિત આઈસ્ક્રીમ',
-      card2Title: 'સ્પેશિયલ આઈસ્ક્રીમ',
-      card2Desc: 'સ્પે. ગોટાળો, મલાઈ, માવા બદામ અને અમેરિકન ડ્રાયફ્રુટ જેવા સમૃદ્ધ આઈસ્ક્રીમ કપ.',
-      card2Price: '₹30 – ₹40 / કપ',
-      card3Badge: '૦૩ • કેન્ડી અને કોન',
-      card3Title: 'માવા કેન્ડી અને કોન',
-      card3Desc: 'અસલી માવા મલાઈ, તોપરા, જાંબુ, ઓરીયો, રાસ્પબેરી અને ચોકલેટ કોન.',
-      card3Price: '₹15 – ₹35 પ્રતિ નંગ',
-      card4Badge: '૦૪ • ઠંડા પીણાં',
-      card4Title: 'ઠંડા પીણાં અને છાસ',
-      card4Desc: 'અસલી સૌરાષ્ટ્રીયન સોશ્યો, મસાલા છાસ, થમ્સ અપ, સ્પ્રાઈટ અને માઝા.',
-      card4Price: 'માત્ર ₹20 માં',
-
-      // Menu Section
-      eyebrowMenu: '✦ અમારી વાનગીઓ ✦',
-      titleMenu: 'અમારું સ્વાદિષ્ટ <em>મેનુ</em>',
-      subtitleMenu: 'શુદ્ધ સામગ્રી અને પરંપરાગત પદ્ધતિથી બનાવેલ તાજું ભોજન અને આઈસ્ક્રીમ',
-      tabAll: '<i class="fas fa-th"></i> બધી વાનગીઓ <span class="tab-count">27</span>',
-      tabBhajiya: '<i class="fas fa-pepper-hot"></i> કુંભણીયા / ભજીયા <span class="tab-count">6</span>',
-      tabIcecream: '<i class="fas fa-ice-cream"></i> આઈસ્ક્રીમ <span class="tab-count">16</span>',
-      tabDrinks: '<i class="fas fa-glass-water"></i> ઠંડા પીણાં <span class="tab-count">5</span>',
-      searchPlaceholder: 'મેનુ શોધો (દા.ત. કુંભણીયા, મલાઈ, છાસ)...',
-      btnViewMore: '<i class="fas fa-chevron-down"></i> વધુ વાનગીઓ જુઓ',
-      btnFullMenu: '<i class="fas fa-book-open"></i> પૂરેપૂરું મેનુ જુઓ',
-      btnDownloadPdf: '<i class="fas fa-download"></i> ડાઉનલોડ મેનુ PDF',
-
-      // Visit Section
-      eyebrowVisit: '✦ બાબરામાં જી આયા નૂ ✦',
-      titleVisit: 'અમારી <em>મુલાકાત લો</em>',
-      subtitleVisit: 'અસલી કુંભણીયા નો સ્વાદ માણવા માટે જરૂરી બધી જ માહિતી',
-      visitCard1Title: 'સમયપત્રક',
-      visitCard1Lead: 'દરરોજ સાંજે તાજી બનાવાતી ગરમાગરમ વાનગીઓ અને આઈસ્ક્રીમ.',
-      visitList1: '<i class="fas fa-check"></i> સતત ગરમાગરમ ફ્રાય બેચ',
-      visitList2: '<i class="fas fa-check"></i> ઠંડા હસ્તનિર્મિત આઈસ્ક્રીમ',
-      visitList3: '<i class="fas fa-check"></i> પાર્સલ અને જમવાની ઉત્તમ સુવિધા',
-      visitCard2Title: 'લાઇવ અંતર (GPS)',
-      visitCard2Lead: 'તમારા લોકેશનથી ઉમા કુંભણીયા સુધીનું ડ્રાઇવિંગ અંતર શોધો.',
-      btnFindDistance: '<i class="fas fa-map-pin"></i> મારું અંતર શોધો',
-      btnOpenNav: '<i class="fas fa-diamond-turn-right"></i> નેવિગેશન શરૂ કરો',
-      visitCard3Title: 'અસલી અતિથિ સત્કાર',
-      visitCard3Lead: 'સૌરાષ્ટ્રના અસલી પ્રેમ અને ગરમાગરમ વાનગીઓનો અનુભવ કરો.',
-      btnCallUs: '<i class="fas fa-phone-alt"></i> કોલ કરો +91 90991 28700',
-
-      // Contact Section
-      eyebrowContact: '✦ સંપર્ક કરો ✦',
-      titleContact: 'બાબરા માં <em>પધારો</em>',
-      subtitleContact: 'અમે ભાવપૂર્વક તમારું સ્વાગત કરવા માટે આતુર છીએ',
-      contactAddrTitle: 'સરનામું અને લોકેશન',
-      contactPhoneTitle: 'ફોન નંબર',
-      contactHoursTitle: 'સમયપત્રક',
+      qaWhatsapp: 'વોટ્સએપ કરો',
+      qaHours: 'ખુલવાનો સમય',
+      qaDirections: 'રસ્તો જુઓ',
+      eyebrowSpecialities: 'અમારી વિશેષતાઓ',
+      titleSpecialities: 'બાબરામાં અમારી <em>ખાસ વાનગીઓ</em>',
+      subtitleSpecialities: 'લાલ અને લીલી ચટણી સાથે ગરમાગરમ ગુજરાતી ભજીયા, ઠંડા પીણાં અને શ્રદ્ધા કોઠી આઈસ્ક્રીમનો કોઠી આઈસ્ક્રીમ.',
+      spec1Tag: 'ગરમાગરમ નાસ્તો',
+      spec1Title: 'કુંભણીયા અને ભજીયા',
+      spec1Desc: 'કુંભણીયા, પટ્ટી મરચા, ભરેલા મરચા, મેથીના ભજીયા, બટેટા પુરી, ફ્રેન્ચ ફ્રાય અને રીંગ ભજીયા લાલ-લીલી ચટણી સાથે.',
+      spec2Tag: 'શ્રદ્ધા કોઠી આઈસ્ક્રીમ',
+      spec2Title: 'કોઠી આઈસ્ક્રીમ',
+      spec2Desc: 'શ્રદ્ધા કોઠી આઈસ્ક્રીમ તરફથી સ્પે. ગોટાળો, માવા બદામ, પાઈનેપલ, અમેરિકન ડ્રાયફ્રુટ, ઉમા સ્પેશિયલ, ચોકલેટ અને સીતાફળ.',
+      spec3Tag: 'કેન્ડી અને કોન',
+      spec3Title: 'કેન્ડી ફ્લેવર્સ અને કોન',
+      spec3Desc: 'માવા મલાઈ, માવા ટોપરા, જાંબુ, ઓરીયો, ચીકુ, સ્ટ્રોબેરી, અમુલ ફ્રોસ્ટિક, રાસબરી અને ક્રિસ્પી કોન.',
+      spec4Tag: 'ઠંડા પીણાં',
+      spec4Title: 'કોલ્ડ્રિંક્સ અને ઠંડી છાસ',
+      spec4Desc: 'ગરમાગરમ ભજીયા સાથે ઠંડી છાસ, સોસીયો, થમ્સઅપ, સ્પ્રાઈટ અને માઝા.',
+      popularTitle: 'લોકપ્રિય વાનગીઓ',
+      popularSub: 'ગ્રાહકોની સૌથી વધુ પસંદગીની વાનગીઓ',
+      popularSeeAll: 'પૂરું મેનુ જુઓ <i class="fas fa-arrow-right" aria-hidden="true"></i>',
+      eyebrowMenu: 'સંપૂર્ણ મેનુ',
+      titleMenu: 'દરરોજ સાંજે <em>તાજું અને ગરમ</em>',
+      subtitleMenu: 'બધી ૨૮ વાનગીઓ જુઓ, કેટેગરી મુજબ શોધો અથવા વોટ્સએપ ઓર્ડર પૂછપરછ તૈયાર કરો.',
+      searchPlaceholder: 'મેનુ શોધો (દા.ત. કુંભણીયા, રીંગ ભજીયા, ગોટાળો, ચીકુ, છાસ)...',
+      btnAvailFilter: 'માત્ર ઉપલબ્ધ',
+      menuSupplierNote: '<i class="fas fa-info-circle" aria-hidden="true"></i> કોઠી આઈસ્ક્રીમ: <strong>શ્રદ્ધા કોઠી આઈસ્ક્રીમ</strong> દ્વારા સપ્લાય • ચટણી: લાલ અને લીલી',
+      btnFullMenu: '<i class="fas fa-book-open" aria-hidden="true"></i> સંપૂર્ણ ભાવપત્રક',
+      btnDownloadPdf: '<i class="fas fa-download" aria-hidden="true"></i> મેનુ PDF ડાઉનલોડ',
+      eyebrowAbout: 'ઉમા કુંભણીયા વિશે',
+      titleAbout: 'બાબરામાં અસલી ગુજરાતી ભજીયા અને <em>કોઠી આઈસ્ક્રીમ</em>',
+      aboutPara1: '<strong>ઉમા કુંભણીયા</strong> બાબરા, ગુજરાતમાં આવેલી ૧૦૦% શુદ્ધ શાકાહારી ગુજરાતી ભજીયા, નાસ્તા, કોલ્ડ્રિંક્સ અને આઈસ્ક્રીમની દુકાન છે. દરરોજ સાંજે ૪:૦૦ થી રાત્રે ૧૧:૪૫ સુધી અહીં ગરમાગરમ કુંભણીયા અને વિવિધ ભજીયા તાજા તળવામાં આવે છે.',
+      aboutPara2: 'અમારા કુંભણીયા, મેથીના ભજીયા, ભરેલા મરચા અને રીંગ ભજીયા લાલ અને લીલી ચટણી સાથે પીરસવામાં આવે છે. સાથે જ <strong>શ્રદ્ધા કોઠી આઈસ્ક્રીમ</strong> દ્વારા સપ્લાય કરાયેલ કોઠી આઈસ્ક્રીમ, ફેમિલી પેક, કેન્ડી, કોન અને ઠંડી છાસ-કોલ્ડ્રિંક્સ મળે છે.',
+      aboutPillar1: '૧૦૦% શુદ્ધ શાકાહારી વાનગીઓ',
+      aboutPillar2: 'લાલ અને લીલી ચટણી સાથે ગરમાગરમ બેચ',
+      aboutPillar3: 'શ્રદ્ધા કોઠી આઈસ્ક્રીમ તરફથી કોઠી આઈસ્ક્રીમ',
+      aboutPillar4: 'પાર્સલ અને દુકાને બેસીને માણવાની સુવિધા',
+      eyebrowReviews: 'ગ્રાહક પ્રતિભાવ',
+      titleReviews: 'ગૂગલ પર <em>રેટિંગ અને રિવ્યુ</em>',
+      subtitleReviews: 'ગૂગલ બિઝનેસ પ્રોફાઇલ પરથી અસલી ગ્રાહક પ્રતિભાવો',
+      btnWriteReview: '<i class="fab fa-google" aria-hidden="true"></i> ગૂગલ રિવ્યુ જુઓ / લખો',
+      eyebrowGallery: 'ફૂડ ગેલેરી',
+      titleGallery: 'અમારી વાનગીઓની <em>ઝલક</em>',
+      subtitleGallery: 'ફોટો મોટો જોવા માટે ક્લિક કરો',
+      eyebrowContact: 'સરનામું અને સંપર્ક',
+      titleContact: 'બાબરામાં અમારી <em>મુલાકાત લો</em>',
+      subtitleContact: 'દરરોજ સાંજે ૪:૦૦ થી રાત્રે ૧૧:૪૫ સુધી ખુલ્લું',
+      contactAddrTitle: 'સરનામું',
+      contactPhoneTitle: 'ફોન અને વોટ્સએપ',
+      contactHoursTitle: 'ખુલવાનો સમય',
+      visitCard2Lead: '<i class="fas fa-route" aria-hidden="true"></i> તમારા લોકેશનથી અંતર જાણો',
+      btnFindDistance: '<i class="fas fa-location-crosshairs" aria-hidden="true"></i> અંતર શોધો',
+      btnCallUs: '<i class="fas fa-phone-alt" aria-hidden="true"></i> કોલ કરો',
+      btnOpenNav: '<i class="fas fa-diamond-turn-right" aria-hidden="true"></i> રસ્તો મેળવો',
       contactFormTitle: 'અમને સંદેશ મોકલો',
-      contactFormSub: 'કોઈ પ્રશ્ન કે પ્રતિભાવ છે? નીચે મેસેજ કરો.',
+      contactFormSub: 'કોઈ પ્રશ્ન કે પ્રતિભાવ હોય તો નીચે સંદેશ લખો.',
       lblFormName: 'તમારું નામ <span class="required">*</span>',
       lblFormPhone: 'મોબાઈલ નંબર <span class="required">*</span>',
       lblFormMsg: 'તમારો સંદેશ <span class="required">*</span>',
       phFormName: 'તમારું પૂરું નામ લખો',
       phFormPhone: '૧૦ આંકડાનો મોબાઈલ નંબર લખો',
-      phFormMsg: 'તમારો મેસેજ અહીં લખો...',
-      btnSendMsg: '<i class="fas fa-paper-plane"></i> મેસેજ મોકલો',
-      reviewBannerTitle: 'અમારો સ્વાદ ગમ્યો?',
-      reviewBannerText: 'અમારા ગૂગલ મેપ્સ પેજ પર તમારો ૫-સ્ટાર રિવ્યુ અને પ્રતિભાવ શેર કરો!',
-      btnWriteReview: '<i class="fab fa-google"></i> ગૂગલ રિવ્યુ લખો',
-
-      // Gallery Section
-      eyebrowGallery: '✦ યાદગાર પળો ✦',
-      titleGallery: 'પળો અને <em>પરંપરા</em>',
-      subtitleGallery: 'ઉમા કુંભણીયાની પરંપરા અને તાજી વાનગીઓની એક ઝલક',
-
-      // Footer
-      footerText: 'અસલી કાઠિયાવાડી સ્વાદ, ગરમાગરમ કુંભણીયા ભજીયા, શુદ્ધ માવા આઈસ્ક્રીમ અને ઠંડા પીણાં — બાબરા, ગુજરાત.',
-      footerNavTitle: 'ઝડપી નેવિગેશન',
-      footerContactTitle: 'સંપર્ક વિગત',
-      footerCopyright: '© 2025 ઉમા કુંભણીયા. સર્વાધિકાર સુરક્ષિત. | બાબરા માં પ્રેમપૂર્વક નિર્મિત <i class="fas fa-heart" style="color: #C9A227;"></i>'
+      phFormMsg: 'તમારો સંદેશ અહીં લખો...',
+      btnSendMsg: '<i class="fas fa-paper-plane" aria-hidden="true"></i> સંદેશ મોકલો',
+      footerText: 'બાબરામાં લાલ-લીલી ચટણી સાથે ગરમાગરમ કુંભણીયા અને ભજીયા, ઠંડા પીણાં અને શ્રદ્ધા કોઠી આઈસ્ક્રીમ.',
+      footerNavTitle: 'ઝડપી લિંક્સ',
+      footerContactTitle: 'દુકાનની વિગત',
+      footerCopyright: '© 2026 ઉમા કુંભણીયા, બાબરા. સર્વાધિકાર સુરક્ષિત.',
+      shareTitle: '<i class="fas fa-share-nodes" aria-hidden="true"></i> ઉમા કુંભણીયા શેર કરો',
+      shareSub: 'બાબરાના ગરમાગરમ કુંભણીયા ભજીયા અને આઈસ્ક્રીમની માહિતી મિત્રો સાથે શેર કરો!',
+      copyLinkBtn: 'લિંક કોપી કરો'
     }
   };
 
@@ -275,92 +260,170 @@ document.addEventListener('DOMContentLoaded', () => {
   function applyLanguage(lang) {
     currentLang = lang;
     localStorage.setItem('uma_lang', lang);
+    document.documentElement.lang = lang === 'gu' ? 'gu' : 'en';
 
-    const i18nElements = document.querySelectorAll('[data-i18n]');
-    i18nElements.forEach(el => {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
       const key = el.getAttribute('data-i18n');
-      if (langTranslations[lang] && langTranslations[lang][key]) {
+      if (langTranslations[lang]?.[key]) {
         el.innerHTML = langTranslations[lang][key];
       }
     });
 
-    // Update input placeholders
     const searchInput = document.getElementById('menuSearchInput');
-    if (searchInput && langTranslations[lang].searchPlaceholder) {
-      searchInput.placeholder = langTranslations[lang].searchPlaceholder;
-    }
-    const formName = document.getElementById('name');
-    if (formName && langTranslations[lang].phFormName) {
-      formName.placeholder = langTranslations[lang].phFormName;
-    }
-    const formPhone = document.getElementById('phone');
-    if (formPhone && langTranslations[lang].phFormPhone) {
-      formPhone.placeholder = langTranslations[lang].phFormPhone;
-    }
-    const formMsg = document.getElementById('message');
-    if (formMsg && langTranslations[lang].phFormMsg) {
-      formMsg.placeholder = langTranslations[lang].phFormMsg;
-    }
+    if (searchInput) searchInput.placeholder = langTranslations[lang].searchPlaceholder;
 
-    const engOpts = document.querySelectorAll('#langOptEng, #mobileLangOptEng');
-    const gujOpts = document.querySelectorAll('#langOptGuj, #mobileLangOptGuj');
+    const nameEl = document.getElementById('name');
+    const phoneEl = document.getElementById('phone');
+    const msgEl = document.getElementById('message');
+    if (nameEl) nameEl.placeholder = langTranslations[lang].phFormName;
+    if (phoneEl) phoneEl.placeholder = langTranslations[lang].phFormPhone;
+    if (msgEl) msgEl.placeholder = langTranslations[lang].phFormMsg;
 
-    engOpts.forEach(opt => opt.classList.toggle('active', lang === 'en'));
-    gujOpts.forEach(opt => opt.classList.toggle('active', lang === 'gu'));
+    document.querySelectorAll('#langOptEng, #mobileLangOptEng').forEach(o => o.classList.toggle('active', lang === 'en'));
+    document.querySelectorAll('#langOptGuj, #mobileLangOptGuj').forEach(o => o.classList.toggle('active', lang === 'gu'));
   }
-
-  const langToggleBtn = document.getElementById('langToggleBtn');
-  const mobileLangToggleBtn = document.getElementById('mobileLangToggleBtn');
 
   function toggleLanguage() {
-    const nextLang = currentLang === 'en' ? 'gu' : 'en';
-    applyLanguage(nextLang);
-    UMAAnalytics.track('lang_toggle', { language: nextLang });
+    applyLanguage(currentLang === 'en' ? 'gu' : 'en');
   }
 
-  if (langToggleBtn) langToggleBtn.addEventListener('click', toggleLanguage);
-  if (mobileLangToggleBtn) mobileLangToggleBtn.addEventListener('click', toggleLanguage);
-
+  document.getElementById('langToggleBtn')?.addEventListener('click', toggleLanguage);
+  document.getElementById('mobileLangToggleBtn')?.addEventListener('click', toggleLanguage);
   applyLanguage(currentLang);
 
-
-
   // ------------------------------------------------------------------------
-  // Top Reading / Scroll Progress Bar
+  // 4. Open / Closed IST Status & Scroll Behavior
   // ------------------------------------------------------------------------
+  function checkRestaurantStatus() {
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const ist = new Date(utc + 3600000 * 5.5);
+    const currentMins = ist.getHours() * 60 + ist.getMinutes();
+    const isOpen = currentMins >= 16 * 60 && currentMins <= 23 * 60 + 45;
+
+    const navInd = document.getElementById('navStatusIndicator');
+    const navText = document.getElementById('navStatusText');
+    const heroPill = document.getElementById('heroLiveStatus');
+    const heroLabel = document.getElementById('heroStatusLabel');
+    const contactPill = document.getElementById('contactStatusPill');
+
+    if (isOpen) {
+      navInd?.classList.remove('closed');
+      if (navText) navText.textContent = 'Open Now (Till 11:45 PM)';
+      heroPill?.classList.remove('closed');
+      if (heroLabel) heroLabel.textContent = 'OPEN NOW • Serving Fresh Until 11:45 PM';
+      contactPill?.classList.remove('closed');
+      if (contactPill) contactPill.innerHTML = '<span class="status-pulse-dot" aria-hidden="true"></span> Open Now (Till 11:45 PM)';
+    } else {
+      navInd?.classList.add('closed');
+      if (navText) navText.textContent = 'Opens 4:00 PM';
+      heroPill?.classList.add('closed');
+      if (heroLabel) heroLabel.textContent = 'CLOSED NOW • Opens Daily at 4:00 PM IST';
+      contactPill?.classList.add('closed');
+      if (contactPill) contactPill.innerHTML = '<span class="status-pulse-dot" aria-hidden="true"></span> Opens Daily at 4:00 PM';
+    }
+  }
+
+  checkRestaurantStatus();
+  setInterval(checkRestaurantStatus, 60000);
+
+  // Scroll Progress, Sticky Navbar, Scrollspy
+  const navbar = document.getElementById('navbar');
   const scrollProgress = document.getElementById('scrollProgress');
-  // Scroll handler combined below
+  const scrollBtn = document.getElementById('scrollTop');
+  const navLinks = document.querySelectorAll('.nav-link');
+  const sections = document.querySelectorAll('main section[id]');
+  let scrollTicking = false;
 
+  window.addEventListener('scroll', () => {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY;
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollProgress) scrollProgress.style.width = `${(y / (docH || 1)) * 100}%`;
+      if (navbar) navbar.classList.toggle('scrolled', y > 30);
+      if (scrollBtn) scrollBtn.classList.toggle('visible', y > 380);
 
-  // ------------------------------------------------------------------------
-  // 2. Intelligent Custom Cursor (Desktop Only)
-  // ------------------------------------------------------------------------
-  // ------------------------------------------------------------------------
-  // 2. Intelligent Professional Luxury Custom Cursor System
-  // ------------------------------------------------------------------------
+      let currentSection = 'home';
+      sections.forEach(sec => {
+        if (y >= sec.offsetTop - 110) currentSection = sec.id;
+      });
+      navLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === `#${currentSection}`);
+      });
+
+      scrollTicking = false;
+    });
+  }, { passive: true });
+
+  scrollBtn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  // Scroll reveal observer with subtle grid stagger
+  const revealItems = document.querySelectorAll('.reveal-item');
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+
+  revealItems.forEach((el, idx) => {
+    const parent = el.parentElement;
+    if (parent && (parent.classList.contains('specialities-grid') || parent.classList.contains('gallery-grid') || parent.classList.contains('popular-grid'))) {
+      const siblingIndex = Array.from(parent.children).indexOf(el);
+      el.style.transitionDelay = `${Math.min(siblingIndex, 9) * 60}ms`;
+    } else if (idx === 0) {
+      el.style.transitionDelay = '0ms';
+    }
+  });
+
+  if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries, obs) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('revealed');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08 });
+    revealItems.forEach(el => observer.observe(el));
+  } else {
+    revealItems.forEach(el => el.classList.add('revealed'));
+  }
+
+  // Custom Luxury Cursor System (Desktop Non-Touch Only)
   const cursorDot = document.getElementById('cursorDot');
   const cursorRing = document.getElementById('cursorRing');
-  const isTouchDevice = window.matchMedia('(hover: none) or (pointer: coarse)').matches;
-
-  if (!isTouchDevice && cursorDot && cursorRing) {
-    let mouseX = -100;
-    let mouseY = -100;
-    let prevMouseX = -100;
-    let prevMouseY = -100;
-    let ringX = -100;
-    let ringY = -100;
-    let currentDotScale = 1;
-    let targetDotScale = 1;
+  if (!isTouchDevice && !prefersReducedMotion && cursorDot && cursorRing) {
+    let mouseX = -100, mouseY = -100;
+    let prevMouseX = -100, prevMouseY = -100;
+    let ringX = -100, ringY = -100;
+    let currentDotScale = 1, targetDotScale = 1;
     let isInitialized = false;
-    let cursorIdleTimer;
-    let isAnimating = true;
+    let isAnimating = false;
+    let cursorIdleTimer = null;
 
     document.body.classList.add('cursor-active');
+
+    function animateCursorSystem() {
+      if (!isAnimating) return;
+      if (isInitialized) {
+        const dx = mouseX - prevMouseX;
+        const dy = mouseY - prevMouseY;
+        const speed = Math.sqrt(dx * dx + dy * dy);
+        targetDotScale = 1 + Math.min(speed * 0.07, 1.3);
+        currentDotScale += (targetDotScale - currentDotScale) * 0.18;
+        cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) scale(${currentDotScale.toFixed(3)})`;
+        prevMouseX = mouseX;
+        prevMouseY = mouseY;
+
+        ringX += (mouseX - ringX) * 0.16;
+        ringY += (mouseY - ringY) * 0.16;
+        cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+      }
+      requestAnimationFrame(animateCursorSystem);
+    }
 
     window.addEventListener('mousemove', (e) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
-
       if (!isInitialized) {
         ringX = mouseX;
         ringY = mouseY;
@@ -368,7 +431,6 @@ document.addEventListener('DOMContentLoaded', () => {
         prevMouseY = mouseY;
         isInitialized = true;
       }
-
       clearTimeout(cursorIdleTimer);
       if (!isAnimating) {
         isAnimating = true;
@@ -379,395 +441,316 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 2000);
     }, { passive: true });
 
-    // Start initial timer
-    cursorIdleTimer = setTimeout(() => {
-      isAnimating = false;
-    }, 2000);
-
-    // Smooth physics loop for inertia trailing ring & expanding moving dot
-    function animateCursorSystem() {
-      if (!isAnimating) return;
-      if (isInitialized) {
-        // 1. Calculate movement velocity
-        const dx = mouseX - prevMouseX;
-        const dy = mouseY - prevMouseY;
-        const speed = Math.sqrt(dx * dx + dy * dy);
-
-        // Dot scales up when moving (from 1.0x up to 2.4x)
-        targetDotScale = 1 + Math.min(speed * 0.08, 1.4);
-        currentDotScale += (targetDotScale - currentDotScale) * 0.18;
-
-        // Apply dynamic scale and position to dot
-        cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) scale(${currentDotScale.toFixed(3)})`;
-
-        // Update previous mouse position smoothly
-        prevMouseX = mouseX;
-        prevMouseY = mouseY;
-
-        // 2. Smooth trailing outer ring (0.16 lerp)
-        ringX += (mouseX - ringX) * 0.16;
-        ringY += (mouseY - ringY) * 0.16;
-        cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
-      }
-      requestAnimationFrame(animateCursorSystem);
-    }
-    requestAnimationFrame(animateCursorSystem);
-
-    const interactiveSelector = 'a, button, input, textarea, select, .menu-card, .highlight-card, .info-card, .story-card, .gallery-card, .quick-action-item, .visit-card, .review-cta-banner, .tab-btn, .portion-btn, .theme-toggle, .concierge-floating-toggle, .mobile-nav-toggle, #sendMsgBtn, .dish-modal, .menu-price, .item-tag, .badge, .nav-link, .drawer-link, .btn-sticky-call, .btn-sticky-menu, .btn-sticky-concierge';
-
+    const interactiveSelector = 'a, button, input, textarea, select, .menu-card, .speciality-card, .popular-mini-card, .gallery-card, .quick-item, .tab-btn, .variant-chip, .mode-choice-btn, .qty-stepper-btn, .concierge-floating-toggle, .floating-whatsapp-btn, .mobile-nav-toggle';
     document.addEventListener('mouseover', (e) => {
-      const target = e.target.closest(interactiveSelector);
-      if (target) {
+      if (e.target.closest(interactiveSelector)) {
         cursorRing.classList.add('cursor-hidden');
         cursorDot.classList.add('cursor-hidden');
         document.body.classList.add('cursor-item-hover');
       }
     });
-
     document.addEventListener('mouseout', (e) => {
-      const target = e.target.closest(interactiveSelector);
-      if (target) {
+      if (e.target.closest(interactiveSelector)) {
         cursorRing.classList.remove('cursor-hidden');
         cursorDot.classList.remove('cursor-hidden');
         document.body.classList.remove('cursor-item-hover');
       }
     });
-
-    document.addEventListener('mousedown', () => {
-      cursorRing.classList.add('clicking');
-      cursorDot.classList.add('clicking');
-    });
-
-    document.addEventListener('mouseup', () => {
-      cursorRing.classList.remove('clicking');
-      cursorDot.classList.remove('clicking');
-    });
-
+    document.addEventListener('mousedown', () => cursorRing.classList.add('clicking'));
+    document.addEventListener('mouseup', () => cursorRing.classList.remove('clicking'));
     document.addEventListener('mouseleave', () => {
       cursorDot.style.opacity = '0';
       cursorRing.style.opacity = '0';
     });
-
     document.addEventListener('mouseenter', () => {
       cursorDot.style.opacity = '1';
       cursorRing.style.opacity = '1';
     });
   }
 
-  // ------------------------------------------------------------------------
-  // Magnetic Buttons Effect
-  // ------------------------------------------------------------------------
-  if (!isTouchDevice) {
-    const magneticBtns = document.querySelectorAll('.magnetic-btn');
-    magneticBtns.forEach(btn => {
+  // Magnetic Button Pull Effect (Desktop Non-Touch Only)
+  if (!isTouchDevice && !prefersReducedMotion) {
+    document.querySelectorAll('.magnetic-btn').forEach(btn => {
       btn.addEventListener('mousemove', (e) => {
         const rect = btn.getBoundingClientRect();
         const x = e.clientX - (rect.left + rect.width / 2);
         const y = e.clientY - (rect.top + rect.height / 2);
-        btn.style.transform = `translate3d(${x * 0.22}px, ${y * 0.22}px, 0)`;
+        btn.style.transform = `translate3d(${(x * 0.2).toFixed(1)}px, ${(y * 0.2).toFixed(1)}px, 0)`;
       });
-
       btn.addEventListener('mouseleave', () => {
         btn.style.transform = 'translate3d(0, 0, 0)';
       });
     });
   }
 
-  // ------------------------------------------------------------------------
-  // Scroll-Triggered Reveals
-  // ------------------------------------------------------------------------
-  const revealItems = document.querySelectorAll('.reveal-item');
-  if ('IntersectionObserver' in window) {
-    const revealObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('revealed');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1 });
-
-    revealItems.forEach(item => revealObserver.observe(item));
-  } else {
-    revealItems.forEach(item => item.classList.add('revealed'));
-  }
-
-  // ------------------------------------------------------------------------
-  // Smart Open / Closed Status Calculation
-  // ------------------------------------------------------------------------
-  function checkRestaurantStatus() {
-    const now = new Date();
-    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-    const ist = new Date(utc + (3600000 * 5.5));
-    
-    const hours = ist.getHours();
-    const minutes = ist.getMinutes();
-    const currentTimeVal = hours * 60 + minutes;
-    
-    const openTimeVal = 16 * 60;
-    const closeTimeVal = 23 * 60 + 45;
-    
-    const isOpen = currentTimeVal >= openTimeVal && currentTimeVal <= closeTimeVal;
-
-    const navStatusText = document.getElementById('navStatusText');
-    const navStatusIndicator = document.getElementById('navStatusIndicator');
-    const heroLiveStatus = document.getElementById('heroLiveStatus');
-    const heroStatusLabel = document.getElementById('heroStatusLabel');
-    const visitHoursStatus = document.getElementById('visitHoursStatus');
-    const visitDetailBadge = document.getElementById('visitDetailBadge');
-    const visitStatusDot = document.getElementById('visitStatusDot');
-    const contactStatusPill = document.getElementById('contactStatusPill');
-
-    if (isOpen) {
-      if (navStatusText) navStatusText.textContent = 'Open Now (Till 11:45 PM)';
-      if (navStatusIndicator) navStatusIndicator.classList.remove('closed');
-      if (heroLiveStatus) heroLiveStatus.classList.remove('closed');
-      if (heroStatusLabel) heroStatusLabel.textContent = 'OPEN NOW • Serving Fresh Daily (Till 11:45 PM)';
-      if (visitHoursStatus) visitHoursStatus.textContent = 'OPEN NOW — All Days: 04:00 PM – 11:45 PM';
-      if (visitDetailBadge) visitDetailBadge.classList.remove('closed');
-      if (visitStatusDot) visitStatusDot.classList.remove('closed');
-      if (contactStatusPill) {
-        contactStatusPill.classList.remove('closed');
-        contactStatusPill.innerHTML = '<i class="fas fa-circle status-pulse-dot"></i> Open Now (Till 11:45 PM)';
-      }
-    } else {
-      if (navStatusText) navStatusText.textContent = 'Opens at 4:00 PM';
-      if (navStatusIndicator) navStatusIndicator.classList.add('closed');
-      if (heroLiveStatus) heroLiveStatus.classList.add('closed');
-      if (heroStatusLabel) heroStatusLabel.textContent = 'CLOSED NOW • Opens Today at 04:00 PM';
-      if (visitHoursStatus) visitHoursStatus.textContent = 'CLOSED NOW — Opens at 04:00 PM Daily';
-      if (visitDetailBadge) visitDetailBadge.classList.add('closed');
-      if (visitStatusDot) visitStatusDot.classList.add('closed');
-      if (contactStatusPill) {
-        contactStatusPill.classList.add('closed');
-        contactStatusPill.innerHTML = '<i class="fas fa-circle status-pulse-dot"></i> CLOSED NOW • Opens at 4:00 PM';
-      }
-    }
-  }
-
-  checkRestaurantStatus();
-  setInterval(checkRestaurantStatus, 60000);
-
-  // ------------------------------------------------------------------------
-  // Navbar & Mobile Drawer Controls
-  // ------------------------------------------------------------------------
-  const navbar = document.getElementById('navbar');
-  const navLinks = document.querySelectorAll('.nav-link');
-  const sections = document.querySelectorAll('section[id]');
-  const scrollBtn = document.getElementById('scrollTop');
-
-  window.addEventListener('scroll', () => {
-    if (!scrollTicking) {
-      requestAnimationFrame(() => {
-        // Top Reading / Scroll Progress Bar
-        const scrollTop = window.scrollY;
-        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const scrollPercent = (scrollTop / (docHeight || 1)) * 100;
-        if (scrollProgress) {
-          scrollProgress.style.width = scrollPercent + '%';
-        }
-
-        // Scrollspy logic
-        if (navbar) navbar.classList.toggle('scrolled', window.scrollY > 40);
-        
-        let currentSection = '';
-        sections.forEach(sec => {
-          if (window.scrollY >= sec.offsetTop - 90) currentSection = sec.getAttribute('id');
-        });
-        navLinks.forEach(link => {
-          link.classList.toggle('active', link.getAttribute('href') === '#' + currentSection);
-        });
-
-        if (scrollBtn) scrollBtn.classList.toggle('visible', window.scrollY > 350);
-
-        scrollTicking = false;
-      });
-      scrollTicking = true;
-    }
-  }, { passive: true });
-
+  // Mobile Drawer
   const mobileNavToggle = document.getElementById('mobileNavToggle');
   const mobileDrawer = document.getElementById('mobileDrawer');
   const drawerOverlay = document.getElementById('drawerOverlay');
   const drawerClose = document.getElementById('drawerClose');
-  const drawerLinks = document.querySelectorAll('.drawer-link');
 
-  function openDrawer() {
-    if (mobileDrawer && mobileNavToggle) {
-      mobileDrawer.classList.add('open');
-      mobileNavToggle.classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
+  function setDrawerOpen(open) {
+    if (!mobileDrawer || !mobileNavToggle) return;
+    mobileDrawer.classList.toggle('open', open);
+    mobileNavToggle.classList.toggle('open', open);
+    mobileNavToggle.setAttribute('aria-expanded', String(open));
+    mobileDrawer.setAttribute('aria-hidden', String(!open));
+    document.body.style.overflow = open ? 'hidden' : '';
   }
 
-  function closeDrawer() {
-    if (mobileDrawer && mobileNavToggle) {
-      mobileDrawer.classList.remove('open');
-      mobileNavToggle.classList.remove('open');
-      document.body.style.overflow = '';
-    }
-  }
-
-  if (mobileNavToggle) mobileNavToggle.addEventListener('click', () => {
-    if (mobileDrawer && mobileDrawer.classList.contains('open')) closeDrawer();
-    else openDrawer();
+  mobileNavToggle?.addEventListener('click', () => {
+    setDrawerOpen(!mobileDrawer.classList.contains('open'));
   });
-
-  if (drawerOverlay) drawerOverlay.addEventListener('click', closeDrawer);
-  if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
-
-  drawerLinks.forEach(link => {
-    link.addEventListener('click', (e) => {
-      closeDrawer();
-      const href = link.getAttribute('href');
-      if (href && href.startsWith('#')) {
-        e.preventDefault();
-        const target = document.querySelector(href);
-        if (target) window.scrollTo({ top: target.offsetTop - 70, behavior: 'smooth' });
-      }
-    });
+  drawerOverlay?.addEventListener('click', () => setDrawerOpen(false));
+  drawerClose?.addEventListener('click', () => setDrawerOpen(false));
+  document.querySelectorAll('.drawer-link').forEach(link => {
+    link.addEventListener('click', () => setDrawerOpen(false));
   });
-
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-      const href = this.getAttribute('href');
-      if (href === '#') return;
-      const target = document.querySelector(href);
-      if (target) {
-        e.preventDefault();
-        window.scrollTo({ top: target.offsetTop - 70, behavior: 'smooth' });
-      }
-    });
-  });
-
-  if (scrollBtn) {
-    scrollBtn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
 
   // ------------------------------------------------------------------------
-  // Story Scroll Dots Indicator & Interactive Nav
+  // 5. WhatsApp Order Inquiry Cart
   // ------------------------------------------------------------------------
-  const storyScrollWrapper = document.getElementById('storyScrollWrapper');
-  const storyDots = document.querySelectorAll('#storyDots .dot');
-  const storyCards = document.querySelectorAll('#storyScrollTrack .story-card');
+  let cart = [];
+  try {
+    cart = JSON.parse(localStorage.getItem('uma_order_cart_v1') || '[]');
+    if (!Array.isArray(cart)) cart = [];
+  } catch (err) {
+    console.warn('[Cart] Reset invalid stored cart:', err?.message || err);
+    cart = [];
+  }
 
-  if (storyScrollWrapper && storyDots.length > 0) {
-    storyScrollWrapper.addEventListener('scroll', () => {
-      const scrollLeft = storyScrollWrapper.scrollLeft;
-      const cardWidth = (storyCards[0]?.offsetWidth || 300) + 20;
-      const index = Math.min(storyDots.length - 1, Math.max(0, Math.round(scrollLeft / cardWidth)));
-      storyDots.forEach((dot, idx) => dot.classList.toggle('active', idx === index));
-    }, { passive: true });
+  const orderCartDrawer = document.getElementById('orderCartDrawer');
+  const cartItemsContainer = document.getElementById('cartItemsContainer');
+  const cartSubtotalValue = document.getElementById('cartSubtotalValue');
+  const navCartBadge = document.getElementById('navCartBadge');
+  const menuCartCount = document.getElementById('menuCartCount');
 
-    storyDots.forEach((dot, idx) => {
-      dot.style.cursor = 'pointer';
-      dot.addEventListener('click', () => {
-        if (storyCards[idx]) {
-          storyCards[idx].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-        }
+  function saveCart() {
+    try {
+      localStorage.setItem('uma_order_cart_v1', JSON.stringify(cart));
+    } catch (err) {
+      console.warn('[Cart] Unable to persist cart in localStorage:', err?.message || err);
+    }
+    updateCartUI();
+  }
+
+  function addToCart(item, variant, qty = 1) {
+    if (!item || item.available === false) {
+      showToast('This item is currently unavailable.');
+      return;
+    }
+    const safeQty = Math.max(1, Math.min(99, parseInt(qty, 10) || 1));
+    const chosen = variant || (item.variants && item.variants[0]) || { label: item.portion || 'Standard', price: item.price };
+    const key = `${item.id}::${chosen.label}`;
+    const existing = cart.find(c => c.key === key);
+    if (existing) {
+      existing.qty += safeQty;
+    } else {
+      cart.push({
+        key,
+        id: item.id,
+        name: item.name,
+        english_name: item.english_name,
+        variant: chosen.label,
+        price: chosen.price,
+        qty: safeQty
       });
-    });
+    }
+    saveCart();
+    const qtyText = safeQty > 1 ? ` × ${safeQty}` : '';
+    showToast(`Added ${item.english_name} (${chosen.label}${qtyText}) to order inquiry`);
   }
 
-  // ------------------------------------------------------------------------
-  // Preserved Full Menu Data
-  // ------------------------------------------------------------------------
-  const fullMenuData = {
-    'ભજીયા': [
-      { id: 'item-1', name: 'કુંભણીયા (100 gm)', enName: 'Kumbhaniya (100 gm)', desc: 'Signature Gujarati Specialty', price: '₹50', catKey: 'bhajiya', keywords: 'kumbhaniya kumbhania kumbhadiya bhajiya bhajia pakora pakoda snack' },
-      { id: 'item-2', name: 'પટ્ટી મરચા (100 gm)', enName: 'Patti Marcha (100 gm)', desc: 'Traditional Bhajiya', price: '₹50', catKey: 'bhajiya', keywords: 'patti marcha pati marcha mirchi chili pepper green chili' },
-      { id: 'item-3', name: 'ભરેલા મરચા (100 gm)', enName: 'Bharela Marcha (100 gm)', desc: 'Stuffed Chili Fry', price: '₹50', catKey: 'bhajiya', keywords: 'bharela marcha bharva mirchi stuffed chili pepper' },
-      { id: 'item-4', name: 'મેથીના ભજીયા (100 gm)', enName: 'Methi Bhajiya (100 gm)', desc: 'Fresh Fenugreek Bhajiya', price: '₹50', catKey: 'bhajiya', keywords: 'methi bhajiya methina bhajiya fenugreek fritters pakora gota' },
-      { id: 'item-5', name: 'બટેટા પતરી (100 gm)', enName: 'Bateta Patri (100 gm)', desc: 'Crispy Potato Wafers', price: '₹50', catKey: 'bhajiya', keywords: 'bateta patari batata patri bataka potato wafers slices aloo' },
-      { id: 'item-6', name: 'ફ્રેન્ચ ફ્રાય (100 gm)', enName: 'French Fries (100 gm)', desc: 'Golden French Fries', price: '₹50', catKey: 'bhajiya', keywords: 'french fries fries finger chips potato chips aloo' }
-    ],
-    'Ice Cream': [
-      { id: 'item-7', name: 'સ્પે. ગોટાળો (cup/1 kg)', enName: 'Special Gotalo Ice Cream', desc: 'House Specialty Cup', price: '₹30/₹290', catKey: 'ice-cream', keywords: 'special gotalo gotalo gotalu dryfruit dessert sweet' },
-      { id: 'item-8', name: 'સ્પે. મલાઈ (cup/1 kg)', enName: 'Special Malai Ice Cream', desc: 'Rich Creamy Malai', price: '₹30/₹290', catKey: 'ice-cream', keywords: 'special malai malai cream kulfi milk sweet dessert' },
-      { id: 'item-9', name: 'માવા બદામ (cup/1 kg)', enName: 'Mawa Badam Ice Cream', desc: 'Mawa Almond Flavor', price: '₹30/₹290', catKey: 'ice-cream', keywords: 'mawa badam mava badam badam almond mava mawa nuts dryfruit' },
-      { id: 'item-10', name: 'પાઈનેપલ (cup/1 kg)', enName: 'Pineapple Ice Cream', desc: 'Tropical Pineapple Cup', price: '₹35/₹350', catKey: 'ice-cream', keywords: 'pineapple painepal anenas ananas tropical fruit' },
-      { id: 'item-11', name: 'અમેરિકન ડ્રાયફ્રુટ (cup/1 kg)', enName: 'American Dryfruit Ice Cream', desc: 'American Dryfruit Delight', price: '₹35/₹350', catKey: 'ice-cream', keywords: 'american dryfruit dry fruit kaju badam pista nuts' },
-      { id: 'item-12', name: 'ઉમા સ્પેશ્યલ (cup/1 kg)', enName: 'UMA Special Deluxe Ice Cream', desc: 'Grand Uma Special', price: '₹40/₹400', catKey: 'ice-cream', keywords: 'uma special deluxe delux royal dryfruit' },
-      { id: 'item-13', name: 'ચોકલેટ (cup/1 kg)', enName: 'Chocolate Ice Cream', desc: 'Rich Chocolate Cup', price: '₹30/₹300', catKey: 'ice-cream', keywords: 'chocolate choclate choco cocoa dark chocolate' },
-      { id: 'item-14', name: 'સીતાફળ (cup/1 kg)', enName: 'Sitafal Ice Cream', desc: 'Custard Apple Cup', price: '₹40/₹400', catKey: 'ice-cream', keywords: 'sitafal sitaphal seetafal custard apple seasonal fruit' },
-      { id: 'item-15', name: 'માવા મલાઈ (candy)', enName: 'Mawa Malai Candy', desc: 'Stick Candy', price: '₹25', catKey: 'ice-cream', keywords: 'mawa malai candy mava malai stick candy kulfi bar' },
-      { id: 'item-16', name: 'માવા ટોપરા (candy)', enName: 'Mawa Topra Candy', desc: 'Coconut Mawa Candy', price: '₹30', catKey: 'ice-cream', keywords: 'mawa topra candy mava copra kopra coconut nariyal' },
-      { id: 'item-17', name: 'જાંબુ (candy)', enName: 'Jamun Candy', desc: 'Jamun Candy', price: '₹35', catKey: 'ice-cream', keywords: 'jambu candy jamun black plum java fruit candy' },
-      { id: 'item-18', name: 'ઓરીયો (candy)', enName: 'Oreo Candy', desc: 'Oreo Biscuit Candy', price: '₹30', catKey: 'ice-cream', keywords: 'oreo candy oreo biscuit chocolate cookies' },
-      { id: 'item-19', name: 'સ્ટ્રોબેરી (candy)', enName: 'Strawberry Candy', desc: 'Fruity Strawberry Candy', price: '₹30', catKey: 'ice-cream', keywords: 'strawberry candy stoberi strawbery pink berry' },
-      { id: 'item-20', name: 'અમુલ ફ્રોસ્ટિક (candy)', enName: 'Amul Frostik Bar', desc: 'Amul Frostik Bar', price: '₹35', catKey: 'ice-cream', keywords: 'amul frostik frostic chocobar chocolate bar' },
-      { id: 'item-21', name: 'રાસબરી (candy)', enName: 'Raspberry Candy', desc: 'Raspberry Candy', price: '₹15', catKey: 'ice-cream', keywords: 'raspberry candy rasbari rasberry red berry' },
-      { id: 'item-22', name: 'ચોકલેટ કોન', enName: 'Chocolate Cone', desc: 'Crispy Chocolate Cone', price: '₹20', catKey: 'ice-cream', keywords: 'chocolate cone choco cone waffle cornetto' }
-    ],
-    'Drinks': [
-      { id: 'item-23', name: 'થમ્સઅપ', enName: 'Thums Up', desc: 'Cold Soda Beverage', price: '₹20', catKey: 'drinks', keywords: 'thums up thumbs up cola coke cold drink soda' },
-      { id: 'item-24', name: 'સ્પ્રાઈટ', enName: 'Sprite', desc: 'Refreshing Lemon Soda', price: '₹20', catKey: 'drinks', keywords: 'sprite lemon lime soda clear cold drink' },
-      { id: 'item-25', name: 'માઝા', enName: 'Maaza', desc: 'Rich Mango Juice Drink', price: '₹20', catKey: 'drinks', keywords: 'maaza maza mango juice drink aam frooti' },
-      { id: 'item-26', name: 'સોસીયો', enName: 'Sosyo', desc: 'Authentic Gujarati Soda', price: '₹20', catKey: 'drinks', keywords: 'sosyo socio sosiyo gujarati cider fruit soda' },
-      { id: 'item-27', name: 'છાસ', enName: 'Chaas (Spiced Buttermilk)', desc: 'Fresh Spiced Buttermilk', price: '₹20', catKey: 'drinks', keywords: 'chhas chas chaas chhash chash buttermilk butter milk masala spiced taak' }
-    ]
-  };
+  function updateCartQty(key, delta) {
+    const idx = cart.findIndex(c => c.key === key);
+    if (idx === -1) return;
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) {
+      cart.splice(idx, 1);
+    }
+    saveCart();
+  }
 
-  const allDishesList = [];
-  Object.entries(fullMenuData).forEach(([catName, items]) => {
-    items.forEach(item => allDishesList.push({ ...item, categoryName: catName }));
+  function updateCartUI() {
+    const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+    const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+    if (navCartBadge) {
+      navCartBadge.textContent = String(totalQty);
+      navCartBadge.classList.toggle('visible', totalQty > 0);
+    }
+    if (menuCartCount) menuCartCount.textContent = String(totalQty);
+    if (cartSubtotalValue) cartSubtotalValue.textContent = `₹${subtotal}`;
+
+    if (!cartItemsContainer) return;
+    if (cart.length === 0) {
+      cartItemsContainer.innerHTML = `
+        <div class="cart-empty">
+          <i class="fas fa-bag-shopping" style="font-size:2rem;color:var(--gold-primary);margin-bottom:10px;"></i>
+          <p><strong>Your inquiry list is empty</strong></p>
+          <p style="font-size:0.84rem;margin-top:6px;">Add bhajiya, Kothi ice creams, or cold drinks from the menu to send a WhatsApp inquiry.</p>
+        </div>`;
+      return;
+    }
+
+    cartItemsContainer.innerHTML = cart.map(item => `
+      <div class="cart-item-row">
+        <div class="cart-item-info">
+          <h4>${escapeHtml(item.name)} <small style="font-weight:500;">(${escapeHtml(item.english_name)})</small></h4>
+          <span>${escapeHtml(item.variant)} • ₹${item.price} each = <strong>₹${item.price * item.qty}</strong></span>
+        </div>
+        <div class="cart-qty-controls">
+          <button type="button" class="qty-btn" data-cart-dec="${escapeHtml(item.key)}" aria-label="Decrease quantity">−</button>
+          <span>${item.qty}</span>
+          <button type="button" class="qty-btn" data-cart-inc="${escapeHtml(item.key)}" aria-label="Increase quantity">+</button>
+          <button type="button" class="qty-btn" data-cart-rem="${escapeHtml(item.key)}" aria-label="Remove item" title="Remove"><i class="fas fa-trash-can" style="font-size:0.7rem;"></i></button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function setCartOpen(open) {
+    if (!orderCartDrawer) return;
+    orderCartDrawer.classList.toggle('open', open);
+    orderCartDrawer.setAttribute('aria-hidden', String(!open));
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  cartItemsContainer?.addEventListener('click', (e) => {
+    const dec = e.target.closest('[data-cart-dec]')?.getAttribute('data-cart-dec');
+    const inc = e.target.closest('[data-cart-inc]')?.getAttribute('data-cart-inc');
+    const rem = e.target.closest('[data-cart-rem]')?.getAttribute('data-cart-rem');
+    if (dec) updateCartQty(dec, -1);
+    else if (inc) updateCartQty(inc, 1);
+    else if (rem) {
+      cart = cart.filter(c => c.key !== rem);
+      saveCart();
+    }
   });
 
+  document.getElementById('navCartBtn')?.addEventListener('click', () => setCartOpen(true));
+  document.getElementById('openOrderCartBtn')?.addEventListener('click', () => setCartOpen(true));
+  document.getElementById('closeCartDrawer')?.addEventListener('click', () => setCartOpen(false));
+  document.getElementById('cartOverlay')?.addEventListener('click', () => setCartOpen(false));
+  document.getElementById('clearCartBtn')?.addEventListener('click', () => {
+    cart = [];
+    saveCart();
+  });
+
+  document.getElementById('sendCartWhatsappBtn')?.addEventListener('click', () => {
+    if (cart.length === 0) {
+      showToast('Please add at least one menu item first.');
+      return;
+    }
+    const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const lines = cart.map(i => `• ${i.name} (${i.english_name}) [${i.variant}] × ${i.qty} = ₹${i.price * i.qty}`);
+    const message = [
+      'Hello UMA Kumbhaniya,',
+      'I would like to enquire about placing this takeaway order:',
+      '',
+      ...lines,
+      '',
+      `Estimated Subtotal: ₹${subtotal}`,
+      '(Please confirm availability and pickup time.)'
+    ].join('\n');
+
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+  });
+
+  document.getElementById('navOrderBtn')?.addEventListener('click', (e) => {
+    if (cart.length > 0) {
+      e.preventDefault();
+      setCartOpen(true);
+    }
+  });
+
+  updateCartUI();
+
   // ------------------------------------------------------------------------
-  // Menu Filter Tabs & Advanced Search
+  // 6. Menu Rendering, Search, Filtering & Dish Detail Modal
   // ------------------------------------------------------------------------
+  const menuGrid = document.getElementById('menuGrid');
+  const popularGrid = document.getElementById('popularGrid');
   const categoryTabs = document.querySelectorAll('.category-tabs .tab-btn');
-  const menuCards = document.querySelectorAll('#menuGrid .menu-card');
-  const viewMoreBtn = document.getElementById('viewMoreBtn');
   const menuSearchInput = document.getElementById('menuSearchInput');
   const searchClear = document.getElementById('searchClear');
+  const availabilityFilterBtn = document.getElementById('availabilityFilterBtn');
   const searchResultCount = document.getElementById('searchResultCount');
   const menuEmptyState = document.getElementById('menuEmptyState');
   const resetSearchBtn = document.getElementById('resetSearchBtn');
+  const viewMoreBtn = document.getElementById('viewMoreBtn');
 
   let activeCategory = 'all';
+  let availableOnly = false;
+  let showAllMenu = false;
 
-  // Comprehensive In-Memory Dish Keyword & Transliteration Dictionary
-  const DISH_SEARCH_DICTIONARY = {
-    'item-1': ['kumbhaniya', 'kumbhania', 'kumbhadiya', 'kumbhaniyaa', 'kumbh', 'kumbhiya', 'kumbadiya', 'bhajiya', 'bhajia', 'pakora', 'pakoda', 'snack', 'snax', 'crispy', 'કુંભણીયા', 'ભજીયા', 'કુંભણિયા', '50'],
-    'item-2': ['patti marcha', 'pati marcha', 'patti mirchi', 'pati mirchi', 'patti', 'pati', 'marcha', 'mirchi', 'mirch', 'chili', 'chilli', 'pepper', 'green chili', 'fried chili', 'bhajiya', 'snack', 'પટ્ટી મરચા', 'પટ્ટી', 'મરચા', '50'],
-    'item-3': ['bharela marcha', 'bharela mirch', 'bharela mirchi', 'bharva mirchi', 'bharela', 'bharva', 'stuffed chili', 'stuffed pepper', 'marcha', 'mirchi', 'chili', 'chilli', 'fried', 'bhajiya', 'snack', 'ભરેલા મરચા', 'ભરેલા', 'મરચા', '50'],
-    'item-4': ['methi bhajiya', 'methina bhajiya', 'methi gota', 'methi gota bhajiya', 'methi', 'gota', 'fenugreek', 'fenugreek bhajiya', 'fenugreek fritters', 'pakora', 'pakoda', 'bhajiya', 'snack', 'મેથીના ભજીયા', 'મેથી', 'ભજીયા', 'ગોટા', '50'],
-    'item-5': ['bateta patari', 'bateta patri', 'bataka patri', 'batata patri', 'bateta', 'bataka', 'batata', 'patari', 'patri', 'potato', 'potato wafers', 'potato slices', 'aloo', 'aloo chips', 'chips', 'wafers', 'bhajiya', 'snack', 'બટેટા પતરી', 'બટેટા', 'બટાકા', 'પતરી', '50'],
-    'item-6': ['french fries', 'french fry', 'frenchfries', 'fries', 'fry', 'finger chips', 'potato fries', 'crispy potato', 'aloo fries', 'chips', 'snack', 'ફ્રેન્ચ ફ્રાય', 'ફ્રેન્ચ', 'ફ્રાય', 'ફ્રાઈસ', '50'],
-    'item-7': ['special gotalo', 'spe gotalo', 'gotalo', 'gotalu', 'gotado', 'gotalo ice cream', 'mixed dryfruit', 'dryfruit', 'ice cream', 'icecream', 'dessert', 'sweet', 'cup', '1kg', 'સ્પે ગોટાળો', 'ગોટાળો', 'ગોટાલો', 'આઈસ્ક્રીમ', '30', '290'],
-    'item-8': ['special malai', 'spe malai', 'malai', 'malai ice cream', 'cream', 'rich malai', 'kulfi', 'milk cream', 'ice cream', 'icecream', 'dessert', 'sweet', 'cup', '1kg', 'સ્પે મલાઈ', 'મલાઈ', 'આઈસ્ક્રીમ', '30', '290'],
-    'item-9': ['mawa badam', 'mava badam', 'badam', 'mava', 'mawa', 'almond', 'badam ice cream', 'mawa badam ice cream', 'roasted almond', 'dryfruit', 'ice cream', 'icecream', 'dessert', 'sweet', 'cup', '1kg', 'માવા બદામ', 'માવા', 'બદામ', 'આઈસ્ક્રીમ', '30', '290'],
-    'item-10': ['pineapple', 'painepal', 'painapal', 'anenas', 'ananas', 'tropical fruit', 'fruit ice cream', 'ice cream', 'icecream', 'dessert', 'sweet', 'cup', '1kg', 'પાઈનેપલ', 'અનેનાસ', 'આઈસ્ક્રીમ', '35', '350'],
-    'item-11': ['american dryfruit', 'american dry fruit', 'dryfruit', 'dry fruit', 'american', 'kaju badam', 'pista', 'mixed nuts', 'ice cream', 'icecream', 'dessert', 'sweet', 'cup', '1kg', 'અમેરિકન ડ્રાયફ્રુટ', 'ડ્રાયફ્રુટ', 'આઈસ્ક્રીમ', '35', '350'],
-    'item-12': ['uma special', 'uma spe', 'uma grand special', 'grand special', 'special deluxe', 'deluxe', 'delux', 'royal dryfruit', 'ice cream', 'icecream', 'dessert', 'sweet', 'cup', '1kg', 'ઉમા સ્પેશ્યલ', 'ઉમા સ્પેશિયલ', 'આઈસ્ક્રીમ', '40', '400'],
-    'item-13': ['chocolate', 'choclate', 'choco', 'cocoa', 'dark chocolate', 'rich chocolate', 'chocolate cup', 'ice cream', 'icecream', 'dessert', 'sweet', 'cup', '1kg', 'ચોકલેટ', 'ચોકલેટ આઈસ્ક્રીમ', '30', '300'],
-    'item-14': ['sitafal', 'sitaphal', 'seetafal', 'seetaphal', 'custard apple', 'sugar apple', 'sitafal cup', 'fruit ice cream', 'ice cream', 'icecream', 'dessert', 'sweet', 'cup', '1kg', 'સીતાફળ', 'સીતાફળ આઈસ્ક્રીમ', '40', '400'],
-    'item-15': ['mawa malai', 'mava malai', 'mawa malai candy', 'mava malai candy', 'malai candy', 'kulfi', 'stick candy', 'candy', 'bar', 'sweet', 'dessert', 'ice cream', 'માવા મલાઈ', 'માવા મલાઈ કેન્ડી', 'કેન્ડી', '25'],
-    'item-16': ['mawa topra', 'mava topra', 'mawa copra', 'mava kopra', 'topra', 'kopra', 'copra', 'coconut', 'nariyal', 'coconut candy', 'candy', 'kulfi', 'stick', 'dessert', 'sweet', 'માવા ટોપરા', 'ટોપરા', 'કોપરા', 'કેન્ડી', '30'],
-    'item-17': ['jambu', 'jamun', 'jambu candy', 'jamun candy', 'black plum', 'java plum', 'fruit candy', 'candy', 'stick', 'kulfi', 'dessert', 'sweet', 'જાંબુ', 'જાંબુ કેન્ડી', 'કેન્ડી', '35'],
-    'item-18': ['oreo', 'oreo candy', 'oreo biscuit', 'biscuit candy', 'cookies candy', 'chocolate oreo', 'candy', 'stick', 'dessert', 'sweet', 'ઓરીયો', 'ઓરિયો', 'ઓરીયો કેન્ડી', 'કેન્ડી', '30'],
-    'item-19': ['strawberry', 'stoberi', 'strawbery', 'strawberry candy', 'pink berry', 'fruit candy', 'candy', 'stick', 'dessert', 'sweet', 'સ્ટ્રોબેરી', 'સ્ટ્રોબેરી કેન્ડી', 'કેન્ડી', '30'],
-    'item-20': ['amul frostik', 'frostik', 'frostic', 'amul bar', 'chocobar', 'chocolate bar', 'amul candy', 'bar', 'stick', 'candy', 'dessert', 'અમુલ ફ્રોસ્ટિક', 'ફ્રોસ્ટિક', 'ફ્રોસ્ટીક', 'કેન્ડી', '35'],
-    'item-21': ['raspberry', 'rasbari', 'rasberry', 'rasbary', 'raspberry candy', 'red berry', 'candy', 'stick', 'dessert', 'sweet', 'રાસબરી', 'રાસ્પબેરી', 'કેન્ડી', '15'],
-    'item-22': ['chocolate cone', 'choco cone', 'cone', 'waffle cone', 'cornetto', 'crunchy cone', 'ice cream cone', 'dessert', 'sweet', 'ચોકલેટ કોન', 'કોન', '20'],
-    'item-23': ['thums up', 'thumbs up', 'thumsup', 'thumbsup', 'cola', 'coke', 'cold drink', 'soda', 'beverage', 'drinks', 'soft drink', 'થમ્સઅપ', 'થમ્સ અપ', 'સોડા', '20'],
-    'item-24': ['sprite', 'lemon soda', 'lime soda', 'clear soda', 'limbu soda', 'cold drink', 'beverage', 'drinks', 'soft drink', 'સ્પ્રાઈટ', 'લીંબુ સોડા', '20'],
-    'item-25': ['maaza', 'maza', 'mango juice', 'mango drink', 'aam ras', 'frooti', 'fruit juice', 'cold beverage', 'drinks', 'માઝા', 'કેરી', 'મેંગો', '20'],
-    'item-26': ['sosyo', 'socio', 'sosiyo', 'gujarati soda', 'apple cider soda', 'fruit soda', 'beverage', 'drinks', 'સોસીયો', 'સોશ્યો', 'સોડા', '20'],
-    'item-27': ['chhas', 'chas', 'chaas', 'chhash', 'chash', 'chhaas', 'buttermilk', 'butter milk', 'spiced buttermilk', 'masala chaas', 'masala chhas', 'taak', 'lassi', 'dahi', 'curd', 'cold beverage', 'drinks', 'peena', 'છાસ', 'છાશ', 'મસાલા છાસ', '20']
-  };
+  function updateCategoryCounts() {
+    const countAll = document.getElementById('countAll');
+    const countBhajiya = document.getElementById('countBhajiya');
+    const countIcecream = document.getElementById('countIcecream');
+    const countDrinks = document.getElementById('countDrinks');
+    if (countAll) countAll.textContent = String(menuItems.length);
+    if (countBhajiya) countBhajiya.textContent = String(menuItems.filter(i => i.category_key === 'bhajiya').length);
+    if (countIcecream) countIcecream.textContent = String(menuItems.filter(i => i.category_key === 'ice-cream').length);
+    if (countDrinks) countDrinks.textContent = String(menuItems.filter(i => i.category_key === 'drinks').length);
+  }
 
-  // Phonetic & Transliteration Normalizer (handles chas/chhas/chaas, mava/mawa, etc.)
+  function renderDishThumb(item, className = 'menu-card-img') {
+    if (!item.image) {
+      return `
+        <div class="menu-placeholder-thumb" aria-label="${escapeHtml(item.english_name)} placeholder">
+          <i class="fas fa-utensils" aria-hidden="true"></i>
+          <span>${escapeHtml(item.category)}</span>
+        </div>`;
+    }
+    return `
+      <picture>
+        ${item.webp ? `<source srcset="${escapeHtml(item.webp)}" type="image/webp" />` : ''}
+        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.english_name)}" class="${className}" width="84" height="84" loading="lazy" decoding="async" />
+      </picture>`;
+  }
+
+  function formatCardPrice(item) {
+    const variants = Array.isArray(item.variants) ? item.variants : [];
+    if (item.category_key === 'ice-cream' && variants.length > 1) {
+      const scoop = variants[0];
+      const kgPack = variants.find(v => /1\s*kg/i.test(v.label)) || variants[variants.length - 1];
+      return {
+        priceText: `₹${scoop.price} / Scoop | ₹${kgPack.price} / 1 kg`,
+        portionText: 'Scoop or Weight Pack'
+      };
+    }
+    return {
+      priceText: item.price_display || `₹${item.price}`,
+      portionText: item.portion || ''
+    };
+  }
+
+  function renderPopularItems() {
+    if (!popularGrid) return;
+    const picks = menuItems.filter(i => i.popular && i.available !== false).slice(0, 4);
+    popularGrid.innerHTML = picks.map(item => {
+      const isIceCreamMulti = item.category_key === 'ice-cream' && item.variants?.length > 1;
+      const popularPrice = isIceCreamMulti
+        ? formatCardPrice(item).priceText
+        : `₹${item.price} / ${escapeHtml(item.portion)}`;
+      return `
+      <article class="popular-mini-card" data-open-dish="${escapeHtml(item.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(item.english_name)}">
+        ${item.image ? `<picture>${item.webp ? `<source srcset="${escapeHtml(item.webp)}" type="image/webp" />` : ''}<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.english_name)}" width="58" height="58" loading="lazy" decoding="async" /></picture>` : ''}
+        <div>
+          <h4 lang="gu">${escapeHtml(item.name)}</h4>
+          <span>${escapeHtml(item.english_name)}</span>
+          <strong>${escapeHtml(popularPrice)}</strong>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
   function normalizePhonetic(str) {
-    if (!str) return '';
-    return str
+    return (str || '')
       .toLowerCase()
       .trim()
       .replace(/[^\w\s\u0A80-\u0AFF]/g, ' ')
-      .replace(/\s+/g, ' ')
       .replace(/ch+/g, 'ch')
       .replace(/hh+/g, 'h')
       .replace(/aa+/g, 'a')
@@ -777,128 +760,464 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/sh/g, 's')
       .replace(/z/g, 'j')
       .replace(/ph/g, 'f')
+      .replace(/\s+/g, ' ')
       .trim();
   }
 
-  function dishMatchesQuery(card, rawQuery) {
-    if (!rawQuery) return true;
-    const qClean = rawQuery.toLowerCase().trim();
-    if (!qClean) return true;
-
-    const qNorm = normalizePhonetic(rawQuery);
-    const qTokens = qClean.split(/\s+/).filter(Boolean);
-
-    const itemId = card.getAttribute('data-id') || '';
-    const name = (card.getAttribute('data-name') || '').toLowerCase();
-    const enName = (card.getAttribute('data-en-name') || '').toLowerCase();
-    const desc = (card.getAttribute('data-desc') || '').toLowerCase();
-    const keywords = (card.getAttribute('data-keywords') || '').toLowerCase();
-    const cat = (card.getAttribute('data-category') || '').toLowerCase();
-
-    // Collect all in-memory dictionary words for this dish
-    const dictList = DISH_SEARCH_DICTIONARY[itemId] || [];
-    const dictWords = dictList.join(' ');
-
-    const combinedRaw = `${name} ${enName} ${desc} ${keywords} ${cat} ${dictWords}`.toLowerCase();
-    const combinedNorm = normalizePhonetic(combinedRaw);
-
-    // 1. Direct substring match (Exact English transliteration, English keyword, or Gujarati script)
-    if (combinedRaw.includes(qClean)) return true;
-
-    // 2. Phonetic normalized substring match (e.g. chhas -> chas, mawa -> mava)
-    if (combinedNorm.includes(qNorm)) return true;
-
-    // 3. Dictionary direct item match (checks if any dictionary keyword starts with or contains query)
-    const dictMatch = dictList.some(k => k.includes(qClean) || qClean.includes(k) || normalizePhonetic(k).includes(qNorm) || qNorm.includes(normalizePhonetic(k)));
-    if (dictMatch) return true;
-
-    // 4. Token-by-token matching (for multi-word queries like "mava badam" or "methi bhajiya")
-    if (qTokens.every(tok => combinedRaw.includes(tok) || combinedNorm.includes(normalizePhonetic(tok)))) return true;
-
-    return false;
+  function matchesMenuQuery(item, rawQuery) {
+    const q = (rawQuery || '').toLowerCase().trim();
+    if (!q) return true;
+    const haystack = `${item.name} ${item.english_name} ${item.category} ${item.description} ${item.keywords || ''} ${item.price_display}`.toLowerCase();
+    if (haystack.includes(q)) return true;
+    const qNorm = normalizePhonetic(q);
+    return normalizePhonetic(haystack).includes(qNorm);
   }
 
-  function filterMenu(resetPagination = true) {
+  function renderMenuGrid() {
+    if (!menuGrid) return;
     const query = menuSearchInput ? menuSearchInput.value.trim() : '';
-    const matchingCards = [];
 
-    menuCards.forEach(card => {
-      const cardCat = card.getAttribute('data-category');
-      // When searching with a query, search across ALL categories so user finds dish immediately!
-      const matchesCategory = (query.length > 0) || (activeCategory === 'all') || (cardCat === activeCategory);
-      const matchesSearch = dishMatchesQuery(card, query);
-
-      if (matchesCategory && matchesSearch) {
-        matchingCards.push(card);
-      } else {
-        card.classList.add('hidden');
-        card.style.display = 'none';
-      }
+    const filtered = menuItems.filter(item => {
+      const catMatch = query.length > 0 || activeCategory === 'all' || item.category_key === activeCategory;
+      const availMatch = !availableOnly || item.available !== false;
+      const queryMatch = matchesMenuQuery(item, query);
+      return catMatch && availMatch && queryMatch;
     });
 
-    if (resetPagination) {
-      // Universal rule: Show first 6 items, hide remaining matching items until View More is clicked
-      matchingCards.forEach((card, idx) => {
-        if (idx < 6) {
-          card.classList.remove('hidden');
-          card.style.display = 'flex';
-        } else {
-          card.classList.add('hidden');
-          card.style.display = 'none';
-        }
-      });
+    const limit = showAllMenu || query.length > 0 || activeCategory !== 'all' ? filtered.length : 12;
+    const visibleItems = filtered.slice(0, limit);
+
+    if (menuEmptyState) {
+      menuEmptyState.style.display = filtered.length === 0 ? 'block' : 'none';
     }
 
-    const visibleNow = matchingCards.filter(c => !c.classList.contains('hidden')).length;
-    const totalMatching = matchingCards.length;
-
     if (searchResultCount) {
-      if (query.length > 0) {
-        if (totalMatching > 6) {
-          searchResultCount.textContent = `Showing ${visibleNow} of ${totalMatching} matching dishes`;
-        } else {
-          searchResultCount.textContent = `Found ${totalMatching} matching dish${totalMatching === 1 ? '' : 'es'}`;
-        }
-      } else {
-        searchResultCount.textContent = `Showing ${visibleNow} of ${totalMatching} items`;
-      }
+      searchResultCount.textContent = filtered.length === 0
+        ? 'No matching items found'
+        : `Showing ${visibleItems.length} of ${filtered.length} menu item${filtered.length === 1 ? '' : 's'}`;
     }
 
     if (viewMoreBtn) {
-      const hasHidden = matchingCards.some(c => c.classList.contains('hidden'));
-      viewMoreBtn.style.display = hasHidden ? 'inline-flex' : 'none';
+      const hasMore = filtered.length > 12 && query.length === 0 && activeCategory === 'all';
+      viewMoreBtn.style.display = hasMore ? 'inline-flex' : 'none';
+      viewMoreBtn.innerHTML = showAllMenu
+        ? '<i class="fas fa-chevron-up" aria-hidden="true"></i> Show Less'
+        : `<i class="fas fa-chevron-down" aria-hidden="true"></i> Show All ${filtered.length} Items`;
     }
 
-    if (menuEmptyState) {
-      menuEmptyState.style.display = (totalMatching === 0) ? 'block' : 'none';
+    menuGrid.innerHTML = visibleItems.map((item, idx) => {
+      const isAvail = item.available !== false;
+      const delayMs = Math.min(idx, 11) * 40;
+      const { priceText, portionText } = formatCardPrice(item);
+      return `
+        <article class="menu-card ${isAvail ? '' : 'is-unavailable'}" style="animation-delay: ${delayMs}ms;">
+          <div class="menu-card-top">
+            <div class="menu-card-thumb">${renderDishThumb(item)}</div>
+            <div class="menu-card-main">
+              <div class="menu-badges-row">
+                <span class="veg-mark" title="Pure Vegetarian" aria-label="Pure Vegetarian"><span></span></span>
+                ${item.signature ? '<span class="badge-tag badge-signature">Signature</span>' : ''}
+                ${item.popular && isAvail ? '<span class="badge-tag badge-popular">Popular</span>' : ''}
+                ${!isAvail ? '<span class="badge-tag badge-unavailable">Currently Unavailable</span>' : ''}
+              </div>
+              <h3 class="menu-card-title" lang="gu">${escapeHtml(item.name)}</h3>
+              <p class="menu-card-en">${escapeHtml(item.english_name)}</p>
+              <span class="menu-price">${escapeHtml(priceText)}</span>
+            </div>
+          </div>
+          <p class="menu-card-desc">${escapeHtml(item.description)}</p>
+          <div class="menu-card-bottom">
+            <span class="menu-portion">${escapeHtml(portionText)}</span>
+            <div class="menu-card-btns">
+              <button type="button" class="btn btn-outline btn-sm" data-open-dish="${escapeHtml(item.id)}">Details</button>
+              <button type="button" class="btn btn-primary btn-sm" data-quick-add="${escapeHtml(item.id)}" ${isAvail ? '' : 'disabled'}>
+                ${isAvail ? '+ Add' : 'Unavailable'}
+              </button>
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  // Dish Detail Modal
+  const dishDetailModal = document.getElementById('dishDetailModal');
+  const dishDetailMedia = document.getElementById('dishDetailMedia');
+  const dishDetailBadges = document.getElementById('dishDetailBadges');
+  const dishDetailHeading = document.getElementById('dishDetailHeading');
+  const dishDetailEn = document.getElementById('dishDetailEn');
+  const dishDetailDesc = document.getElementById('dishDetailDesc');
+  const dishVariantSelector = document.getElementById('dishVariantSelector');
+  const dishDetailPrice = document.getElementById('dishDetailPrice');
+  const dishDetailAddBtn = document.getElementById('dishDetailAddBtn');
+
+  let activeModalItem = null;
+  let activeModalVariant = null;
+  let activeOrderState = {
+    type: 'count', // 'weight' (bhajiya), 'icecream' (scoop|weight), 'count' (candies/cones/drinks)
+    grams: 100,
+    iceCreamMode: 'scoop',
+    weightVariantIdx: 1,
+    qty: 1
+  };
+
+  function formatWeightLabel(grams) {
+    if (grams >= 1000 && grams % 1000 === 0) {
+      return `${grams / 1000} kg`;
+    }
+    return `${grams} gm`;
+  }
+
+  function syncDishSelectionState() {
+    if (!activeModalItem) return;
+    const isAvail = activeModalItem.available !== false;
+    const variants = activeModalItem.variants && activeModalItem.variants.length > 0
+      ? activeModalItem.variants
+      : [{ label: activeModalItem.portion || 'Standard', price: activeModalItem.price }];
+
+    let unitPrice = activeModalItem.price;
+    let label = activeModalItem.portion || 'Standard';
+    let qty = activeOrderState.qty;
+
+    if (activeOrderState.type === 'weight') {
+      const grams = Math.max(50, Math.min(5000, activeOrderState.grams));
+      activeOrderState.grams = grams;
+      unitPrice = Math.round((grams / 100) * activeModalItem.price);
+      label = formatWeightLabel(grams);
+      qty = activeOrderState.qty;
+    } else if (activeOrderState.type === 'icecream') {
+      if (activeOrderState.iceCreamMode === 'scoop') {
+        const scoopVariant = variants[0];
+        unitPrice = scoopVariant.price;
+        label = 'By Scoop (Cup)';
+      } else {
+        const weightVariants = variants.slice(1);
+        const chosenWeight = weightVariants[activeOrderState.weightVariantIdx] || weightVariants[0] || variants[0];
+        unitPrice = chosenWeight.price;
+        label = `${chosenWeight.label} (By Weight)`;
+      }
+    } else {
+      const single = variants[0];
+      unitPrice = single.price;
+      label = single.label;
+    }
+
+    activeModalVariant = { label, price: unitPrice };
+    const total = unitPrice * qty;
+
+    if (dishDetailPrice) {
+      if (activeOrderState.type === 'weight') {
+        dishDetailPrice.textContent = qty > 1
+          ? `₹${total} (${qty} × ${label} @ ₹${unitPrice})`
+          : `₹${total} (${label})`;
+      } else {
+        dishDetailPrice.textContent = qty > 1
+          ? `₹${total} (${qty} × ₹${unitPrice} • ${label})`
+          : `₹${total} (${label})`;
+      }
+    }
+
+    if (dishDetailAddBtn) {
+      dishDetailAddBtn.disabled = !isAvail;
+      dishDetailAddBtn.innerHTML = isAvail
+        ? `<i class="fas fa-plus" aria-hidden="true"></i> Add to Cart — ₹${total}`
+        : 'Currently Unavailable';
     }
   }
 
+  function renderDishOrderControls() {
+    if (!dishVariantSelector || !activeModalItem) return;
+    const item = activeModalItem;
+    const isAvail = item.available !== false;
+    if (!isAvail) {
+      dishVariantSelector.innerHTML = '';
+      syncDishSelectionState();
+      return;
+    }
+
+    const variants = item.variants && item.variants.length > 0
+      ? item.variants
+      : [{ label: item.portion || 'Standard', price: item.price }];
+
+    if (activeOrderState.type === 'weight') {
+      const presets = [100, 200, 250, 500, 1000];
+      const presetBtns = presets.map(g => {
+        const price = Math.round((g / 100) * item.price);
+        return `<button type="button" class="variant-chip ${activeOrderState.grams === g ? 'active' : ''}" data-weight-grams="${g}">${formatWeightLabel(g)} — ₹${price}</button>`;
+      }).join('');
+
+      dishVariantSelector.innerHTML = `
+        <div class="order-option-group">
+          <span class="order-option-label">1. Select Weight <span lang="gu">(વજન પસંદ કરો)</span>:</span>
+          <div class="variant-chips-wrap">${presetBtns}</div>
+        </div>
+        <div class="order-option-group">
+          <span class="order-option-label">Custom Weight (50 gm steps) &amp; Packs:</span>
+          <div class="qty-stepper-row">
+            <div class="qty-stepper-box">
+              <button type="button" class="qty-stepper-btn" data-grams-delta="-50" aria-label="Decrease weight by 50 grams">−</button>
+              <input type="number" class="qty-stepper-input" id="customGramsInput" min="50" max="5000" step="50" value="${activeOrderState.grams}" aria-label="Weight in grams" />
+              <button type="button" class="qty-stepper-btn" data-grams-delta="50" aria-label="Increase weight by 50 grams">+</button>
+            </div>
+            <span class="qty-unit-label">grams</span>
+            <div class="qty-stepper-box" style="margin-left:auto;">
+              <button type="button" class="qty-stepper-btn" data-qty-delta="-1" aria-label="Decrease packs">−</button>
+              <input type="number" class="qty-stepper-input" id="modalQtyInput" min="1" max="99" value="${activeOrderState.qty}" aria-label="Number of packs" />
+              <button type="button" class="qty-stepper-btn" data-qty-delta="1" aria-label="Increase packs">+</button>
+            </div>
+            <span class="qty-unit-label">pack(s)</span>
+          </div>
+        </div>
+      `;
+    } else if (activeOrderState.type === 'icecream') {
+      const scoopVariant = variants[0];
+      const weightVariants = variants.slice(1);
+      const isScoop = activeOrderState.iceCreamMode === 'scoop';
+
+      const weightChips = !isScoop
+        ? `<div class="order-option-group">
+            <span class="order-option-label">Select Weight Pack:</span>
+            <div class="variant-chips-wrap">
+              ${weightVariants.map((v, idx) => `
+                <button type="button" class="variant-chip ${activeOrderState.weightVariantIdx === idx ? 'active' : ''}" data-ic-weight-idx="${idx}">
+                  ${escapeHtml(v.label)} — ₹${v.price}
+                </button>`).join('')}
+            </div>
+          </div>`
+        : `<p class="qty-unit-label">Rate: <strong>₹${scoopVariant.price}</strong> per Scoop / Cup</p>`;
+
+      const qtyTitle = isScoop ? 'How many Scoops? <span lang="gu">(કેટલા સ્કૂપ?)</span>' : 'How many Weight Packs?';
+
+      dishVariantSelector.innerHTML = `
+        <div class="order-option-group">
+          <span class="order-option-label">Choose Option:</span>
+          <div class="icecream-mode-tabs">
+            <button type="button" class="mode-choice-btn ${isScoop ? 'active' : ''}" data-ic-mode="scoop">
+              <i class="fas fa-ice-cream" aria-hidden="true"></i> By Scoop
+            </button>
+            <button type="button" class="mode-choice-btn ${!isScoop ? 'active' : ''}" data-ic-mode="weight">
+              <i class="fas fa-scale-balanced" aria-hidden="true"></i> By Weight
+            </button>
+          </div>
+        </div>
+        ${weightChips}
+        <div class="order-option-group">
+          <span class="order-option-label">${qtyTitle}</span>
+          <div class="qty-stepper-row">
+            <div class="qty-stepper-box">
+              <button type="button" class="qty-stepper-btn" data-qty-delta="-1" aria-label="Decrease quantity">−</button>
+              <input type="number" class="qty-stepper-input" id="modalQtyInput" min="1" max="99" value="${activeOrderState.qty}" aria-label="Quantity" />
+              <button type="button" class="qty-stepper-btn" data-qty-delta="1" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      const single = variants[0];
+
+      dishVariantSelector.innerHTML = `
+        <div class="order-option-group">
+          <span class="order-option-label">How many items? <span lang="gu">(કેટલા નંગ?)</span> — ₹${single.price} / ${escapeHtml(single.label)}</span>
+          <div class="qty-stepper-row">
+            <div class="qty-stepper-box">
+              <button type="button" class="qty-stepper-btn" data-qty-delta="-1" aria-label="Decrease items">−</button>
+              <input type="number" class="qty-stepper-input" id="modalQtyInput" min="1" max="99" value="${activeOrderState.qty}" aria-label="Number of items" />
+              <button type="button" class="qty-stepper-btn" data-qty-delta="1" aria-label="Increase items">+</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    syncDishSelectionState();
+  }
+
+  function openDishDetail(itemId) {
+    const item = menuItems.find(m => m.id === itemId);
+    if (!item || !dishDetailModal) return;
+    activeModalItem = item;
+    const variants = item.variants && item.variants.length > 0
+      ? item.variants
+      : [{ label: item.portion || 'Standard', price: item.price }];
+
+    if (item.category_key === 'bhajiya') {
+      activeOrderState = { type: 'weight', grams: 100, iceCreamMode: 'scoop', weightVariantIdx: 0, qty: 1 };
+    } else if (item.category_key === 'ice-cream' && variants.length > 1) {
+      activeOrderState = { type: 'icecream', grams: 100, iceCreamMode: 'scoop', weightVariantIdx: 0, qty: 1 };
+    } else {
+      activeOrderState = { type: 'count', grams: 100, iceCreamMode: 'scoop', weightVariantIdx: 0, qty: 1 };
+    }
+
+    if (dishDetailMedia) dishDetailMedia.innerHTML = renderDishThumb(item);
+    if (dishDetailHeading) dishDetailHeading.textContent = item.name;
+    if (dishDetailEn) dishDetailEn.textContent = item.english_name;
+    if (dishDetailDesc) dishDetailDesc.textContent = item.description;
+
+    const isAvail = item.available !== false;
+    if (dishDetailBadges) {
+      dishDetailBadges.innerHTML = `
+        <span class="veg-mark" title="Pure Vegetarian"><span></span></span>
+        <span class="badge-tag badge-signature">${escapeHtml(item.category)}</span>
+        ${item.popular && isAvail ? '<span class="badge-tag badge-popular">Popular</span>' : ''}
+        ${!isAvail ? '<span class="badge-tag badge-unavailable">Currently Unavailable</span>' : ''}
+      `;
+    }
+
+    renderDishOrderControls();
+
+    dishDetailModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  dishVariantSelector?.addEventListener('click', (e) => {
+    if (!activeModalItem) return;
+
+    const gramsChip = e.target.closest('[data-weight-grams]');
+    if (gramsChip) {
+      activeOrderState.grams = parseInt(gramsChip.getAttribute('data-weight-grams'), 10) || 100;
+      renderDishOrderControls();
+      return;
+    }
+
+    const gramsDeltaBtn = e.target.closest('[data-grams-delta]');
+    if (gramsDeltaBtn) {
+      const delta = parseInt(gramsDeltaBtn.getAttribute('data-grams-delta'), 10) || 0;
+      activeOrderState.grams = Math.max(50, Math.min(5000, activeOrderState.grams + delta));
+      renderDishOrderControls();
+      return;
+    }
+
+    const icModeBtn = e.target.closest('[data-ic-mode]');
+    if (icModeBtn) {
+      activeOrderState.iceCreamMode = icModeBtn.getAttribute('data-ic-mode') === 'weight' ? 'weight' : 'scoop';
+      activeOrderState.qty = 1;
+      renderDishOrderControls();
+      return;
+    }
+
+    const icWeightChip = e.target.closest('[data-ic-weight-idx]');
+    if (icWeightChip) {
+      activeOrderState.weightVariantIdx = parseInt(icWeightChip.getAttribute('data-ic-weight-idx'), 10) || 0;
+      renderDishOrderControls();
+      return;
+    }
+
+    const qtyDeltaBtn = e.target.closest('[data-qty-delta]');
+    if (qtyDeltaBtn) {
+      const delta = parseInt(qtyDeltaBtn.getAttribute('data-qty-delta'), 10) || 0;
+      activeOrderState.qty = Math.max(1, Math.min(99, activeOrderState.qty + delta));
+      renderDishOrderControls();
+    }
+  });
+
+  dishVariantSelector?.addEventListener('input', (e) => {
+    if (e.target.id === 'customGramsInput') {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val) && val >= 50) {
+        activeOrderState.grams = Math.min(5000, val);
+        syncDishSelectionState();
+      }
+    } else if (e.target.id === 'modalQtyInput') {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val) && val >= 1) {
+        activeOrderState.qty = Math.min(99, val);
+        syncDishSelectionState();
+      }
+    }
+  });
+
+  dishDetailAddBtn?.addEventListener('click', () => {
+    if (activeModalItem) {
+      addToCart(activeModalItem, activeModalVariant, activeOrderState.qty);
+      dishDetailModal?.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+
+  document.getElementById('closeDishDetailModal')?.addEventListener('click', () => {
+    dishDetailModal?.classList.remove('open');
+    document.body.style.overflow = '';
+  });
+  dishDetailModal?.addEventListener('click', (e) => {
+    if (e.target === dishDetailModal) {
+      dishDetailModal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+
+  // Event delegation for Menu & Popular grids
+  document.addEventListener('click', (e) => {
+    const addBtn = e.target.closest('[data-quick-add]');
+    if (addBtn) {
+      const id = addBtn.getAttribute('data-quick-add');
+      const item = menuItems.find(m => m.id === id);
+      if (item && item.available !== false) {
+        openDishDetail(item.id);
+      } else if (item) {
+        showToast('This item is currently unavailable.');
+      }
+      return;
+    }
+    const openBtn = e.target.closest('[data-open-dish]');
+    if (openBtn) {
+      openDishDetail(openBtn.getAttribute('data-open-dish'));
+    }
+  });
+
   categoryTabs.forEach(tab => {
     tab.addEventListener('click', () => {
-      categoryTabs.forEach(t => t.classList.remove('active'));
+      categoryTabs.forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-selected', 'false');
+      });
       tab.classList.add('active');
-      activeCategory = tab.getAttribute('data-category');
-      UMAAnalytics.track('category_view', { category: activeCategory });
-      filterMenu(true); // Reset to first 6 items for the newly selected category
+      tab.setAttribute('aria-selected', 'true');
+      activeCategory = tab.getAttribute('data-category') || 'all';
+      renderMenuGrid();
     });
   });
 
   if (menuSearchInput) {
-    let searchTimeout;
+    let searchTimer;
     menuSearchInput.addEventListener('input', () => {
-      clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(() => {
-        if (searchClear) {
-          searchClear.classList.toggle('visible', menuSearchInput.value.length > 0);
-        }
-        UMAAnalytics.track('search', { query: menuSearchInput.value });
-        filterMenu(true); // Reset to first 6 items for new search query
-      }, 150);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchClear?.classList.toggle('visible', menuSearchInput.value.length > 0);
+        renderMenuGrid();
+      }, 140);
     });
   }
 
-  // Ctrl + K keyboard shortcut
+  searchClear?.addEventListener('click', () => {
+    if (menuSearchInput) menuSearchInput.value = '';
+    searchClear.classList.remove('visible');
+    renderMenuGrid();
+  });
+
+  availabilityFilterBtn?.addEventListener('click', () => {
+    availableOnly = !availableOnly;
+    availabilityFilterBtn.setAttribute('aria-pressed', String(availableOnly));
+    renderMenuGrid();
+  });
+
+  resetSearchBtn?.addEventListener('click', () => {
+    if (menuSearchInput) menuSearchInput.value = '';
+    searchClear?.classList.remove('visible');
+    activeCategory = 'all';
+    availableOnly = false;
+    availabilityFilterBtn?.setAttribute('aria-pressed', 'false');
+    categoryTabs.forEach(t => {
+      const isAll = t.getAttribute('data-category') === 'all';
+      t.classList.toggle('active', isAll);
+      t.setAttribute('aria-selected', String(isAll));
+    });
+    renderMenuGrid();
+  });
+
+  viewMoreBtn?.addEventListener('click', () => {
+    showAllMenu = !showAllMenu;
+    renderMenuGrid();
+  });
+
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
@@ -909,849 +1228,123 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  if (searchClear) {
-    searchClear.addEventListener('click', () => {
-      menuSearchInput.value = '';
-      searchClear.classList.remove('visible');
-      filterMenu(true);
-    });
-  }
-
-  if (resetSearchBtn) {
-    resetSearchBtn.addEventListener('click', () => {
-      if (menuSearchInput) menuSearchInput.value = '';
-      if (searchClear) searchClear.classList.remove('visible');
-      categoryTabs.forEach(t => t.classList.remove('active'));
-      const allTab = document.querySelector('.category-tabs .tab-btn[data-category="all"]');
-      if (allTab) allTab.classList.add('active');
-      activeCategory = 'all';
-      filterMenu(true);
-    });
-  }
-
-  if (viewMoreBtn) {
-    viewMoreBtn.addEventListener('click', () => {
-      const query = menuSearchInput ? menuSearchInput.value.trim() : '';
-      const matchingCards = [];
-
-      menuCards.forEach(card => {
-        const cardCat = card.getAttribute('data-category');
-        const matchesCategory = (query.length > 0) || (activeCategory === 'all') || (cardCat === activeCategory);
-        const matchesSearch = dishMatchesQuery(card, query);
-        if (matchesCategory && matchesSearch) {
-          matchingCards.push(card);
-        }
-      });
-
-      const hiddenMatching = matchingCards.filter(c => c.classList.contains('hidden'));
-      const batchSize = 6;
-      for (let i = 0; i < batchSize && i < hiddenMatching.length; i++) {
-        hiddenMatching[i].classList.remove('hidden');
-        hiddenMatching[i].style.display = 'flex';
-      }
-
-      const visibleNow = matchingCards.filter(c => !c.classList.contains('hidden')).length;
-      const totalMatching = matchingCards.length;
-
-      if (searchResultCount) {
-        if (query.length > 0) {
-          if (totalMatching > 6) {
-            searchResultCount.textContent = `Showing ${visibleNow} of ${totalMatching} matching dishes`;
-          } else {
-            searchResultCount.textContent = `Found ${totalMatching} matching dish${totalMatching === 1 ? '' : 'es'}`;
-          }
-        } else {
-          searchResultCount.textContent = `Showing ${visibleNow} of ${totalMatching} items`;
-        }
-      }
-
-      const hasHiddenRemaining = matchingCards.some(c => c.classList.contains('hidden'));
-      viewMoreBtn.style.display = hasHiddenRemaining ? 'inline-flex' : 'none';
-    });
-  }
-
-  // Initialize menu pagination to first 6 items immediately on load
-  filterMenu(true);
+  updateCategoryCounts();
+  renderPopularItems();
+  renderMenuGrid();
 
   // ------------------------------------------------------------------------
-  // Menu Item Detail Modal
+  // 7. Complete Price List Modal & PDF Menu Generator
   // ------------------------------------------------------------------------
-  const dishDetailModal = document.getElementById('dishDetailModal');
-  const closeDishDetailModal = document.getElementById('closeDishDetailModal');
-  const dishDetailIcon = document.getElementById('dishDetailIcon');
-  const dishDetailHeading = document.getElementById('dishDetailHeading');
-  const dishDetailCategory = document.getElementById('dishDetailCategory');
-  const dishDetailDesc = document.getElementById('dishDetailDesc');
-  const dishDetailPrice = document.getElementById('dishDetailPrice');
-
-  menuCards.forEach(card => {
-    card.addEventListener('click', () => {
-      const name = card.getAttribute('data-name');
-      const price = card.getAttribute('data-price');
-      const desc = card.getAttribute('data-desc');
-      const cat = card.getAttribute('data-category');
-      const imgEl = card.querySelector('.menu-card-img');
-
-      if (dishDetailHeading) dishDetailHeading.textContent = name;
-      if (dishDetailCategory) dishDetailCategory.textContent = cat ? cat.toUpperCase() : 'SPECIALTY';
-      if (dishDetailDesc) dishDetailDesc.textContent = desc;
-      if (dishDetailPrice) dishDetailPrice.textContent = price;
-
-      if (dishDetailIcon) {
-        if (imgEl && imgEl.src) {
-          dishDetailIcon.innerHTML = `<img src="${imgEl.src}" alt="${name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 10px;">`;
-        } else {
-          dishDetailIcon.innerHTML = `<i class="fas fa-utensils"></i>`;
-        }
-      }
-
-      UMAAnalytics.track('dish_view', { dish: name });
-
-      if (dishDetailModal) {
-        dishDetailModal.classList.add('open');
-        document.body.style.overflow = 'hidden';
-      }
-    });
-  });
-
-  if (closeDishDetailModal) {
-    closeDishDetailModal.addEventListener('click', () => {
-      if (dishDetailModal) {
-        dishDetailModal.classList.remove('open');
-        document.body.style.overflow = '';
-      }
-    });
-  }
-
-  // ------------------------------------------------------------------------
-  // AI Restaurant Concierge Client & Closed-Domain Engine
-  // ------------------------------------------------------------------------
-  const conciergeToggleBtn = document.getElementById('conciergeToggleBtn');
-  const heroConciergeBtn = document.getElementById('heroConciergeBtn');
-  const stickyConciergeBtn = document.getElementById('stickyConciergeBtn');
-  const conciergeDrawer = document.getElementById('conciergeDrawer');
-  const conciergeCloseBtn = document.getElementById('conciergeCloseBtn');
-  const conciergeClearBtn = document.getElementById('conciergeClearBtn');
-  const conciergeForm = document.getElementById('conciergeForm');
-  const conciergeInput = document.getElementById('conciergeInput');
-  const conciergeChatBody = document.getElementById('conciergeChatBody');
-  const conciergeTypingIndicator = document.getElementById('conciergeTypingIndicator');
-
-  const chatHistory = [];
-
-  function openConcierge() {
-    if (conciergeDrawer) {
-      conciergeDrawer.classList.add('open');
-      if (conciergeInput) {
-        setTimeout(() => conciergeInput.focus(), 250);
-      }
-    }
-  }
-
-  function closeConcierge() {
-    if (conciergeDrawer) {
-      conciergeDrawer.classList.remove('open');
-      conciergeDrawer.classList.remove('fullscreen');
-      const fsIcon = document.getElementById('conciergeFullscreenIcon');
-      if (fsIcon) fsIcon.className = 'fas fa-expand';
-    }
-  }
-
-  function toggleConcierge(e) {
-    if (e) e.preventDefault();
-    if (conciergeDrawer && conciergeDrawer.classList.contains('open')) {
-      closeConcierge();
-    } else {
-      openConcierge();
-    }
-  }
-
-  if (conciergeToggleBtn) conciergeToggleBtn.addEventListener('click', toggleConcierge);
-  if (heroConciergeBtn) heroConciergeBtn.addEventListener('click', toggleConcierge);
-  if (stickyConciergeBtn) stickyConciergeBtn.addEventListener('click', toggleConcierge);
-  if (conciergeCloseBtn) conciergeCloseBtn.addEventListener('click', closeConcierge);
-
-  if (conciergeClearBtn) {
-    conciergeClearBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      chatHistory.length = 0;
-      if (conciergeChatBody) {
-        conciergeChatBody.innerHTML = `
-          <div class="chat-bubble bot-bubble">
-            <p>🙏 Welcome to <strong>UMA Kumbhaniya</strong>! I am <strong>TasteAI</strong>, your smart food assistant grounded strictly in our official menu and restaurant data. Ask me anything about our Gujarati snacks, ice creams, drinks, prices, or operating hours.</p>
-          </div>
-          <div class="concierge-quick-prompts" id="conciergeQuickPrompts">
-            <button class="prompt-chip" data-query="What snacks do you serve?">🌶 Handcrafted snacks</button>
-            <button class="prompt-chip" data-query="What ice creams are available?">🍦 Ice cream flavors</button>
-            <button class="prompt-chip" data-query="What dishes are under ₹50?">💰 Dishes under ₹50</button>
-            <button class="prompt-chip" data-query="Are you open now?">🕐 Opening hours</button>
-            <button class="prompt-chip" data-query="Where is the restaurant located?">📍 Location &amp; Directions</button>
-            <button class="prompt-chip" data-query="What is your phone number?">📞 Contact number</button>
-          </div>`;
-      }
-      if (conciergeInput) {
-        conciergeInput.value = '';
-        conciergeInput.focus();
-      }
-    });
-  }
-
-  // Event delegation on chat body for all prompt chips (even after clear chat)
-  if (conciergeChatBody) {
-    conciergeChatBody.addEventListener('click', (e) => {
-      const chip = e.target.closest('.prompt-chip');
-      if (chip) {
-        const q = chip.getAttribute('data-query');
-        if (q) handleConciergeQuery(q);
-      }
-    });
-  }
-
-  function formatMarkdown(text) {
-    if (!text) return '';
-    return text
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--gold-highlight);text-decoration:underline;">$1</a>')
-      .replace(/\n/g, '<br>');
-  }
-
-  function appendChatMessage(text, isUser = false, sourceType = null) {
-    if (!conciergeChatBody) return;
-    const bubble = document.createElement('div');
-    bubble.className = `chat-bubble ${isUser ? 'user-bubble' : 'bot-bubble'}`;
-    
-    let htmlContent = `<p>${formatMarkdown(text)}</p>`;
-    if (!isUser && sourceType) {
-      const sourceIcons = {
-        menu: 'fas fa-utensils',
-        restaurant_info: 'fas fa-circle-check',
-        faq: 'fas fa-circle-info',
-        website: 'fas fa-globe'
-      };
-      const sourceLabels = {
-        menu: 'Verified Menu Data',
-        restaurant_info: 'Official Restaurant Info',
-        faq: 'Verified FAQ',
-        website: 'Website Content'
-      };
-      htmlContent += `<div class="chat-source-badge"><i class="${sourceIcons[sourceType] || 'fas fa-check'}"></i> ${sourceLabels[sourceType] || 'Verified Data'}</div>`;
-    }
-    
-    bubble.innerHTML = htmlContent;
-    conciergeChatBody.appendChild(bubble);
-    conciergeChatBody.scrollTop = conciergeChatBody.scrollHeight;
-  }
-
-  function showTyping(show = true) {
-    if (conciergeTypingIndicator) {
-      conciergeTypingIndicator.style.display = show ? 'flex' : 'none';
-      if (show && conciergeChatBody) {
-        conciergeChatBody.scrollTop = conciergeChatBody.scrollHeight;
-      }
-    }
-  }
-
-  // Local closed-domain fallback engine
-  function executeLocalFallback(query) {
-    const q = query.toLowerCase().trim();
-    
-    // 1. Off-topic check (strictly outside restaurant domain)
-    const offTopic = ['who is the prime minister', 'who is the president', 'what is the capital of', 'weather in', 'tell me a joke', 'write code', 'solve math', 'calculate', 'python script', 'translate french'];
-    if (offTopic.some(t => q.includes(t))) {
-      return {
-        answer: "I can only answer questions using information available on the restaurant's website.",
-        sourceType: null
-      };
-    }
-
-    // 2. Greetings & Welcome intent
-    if (/^(hi|hello|hey|namaste|kem cho|good morning|good afternoon|good evening|pranam)\b/i.test(q) || q === 'hi' || q === 'hello' || q === 'hey') {
-      return {
-        answer: "🙏 **Namaste! Welcome to UMA Kumbhaniya.**\n\nI am your restaurant assistant. You can ask me about:\n• 🌶 **Handcrafted Gujarati Snacks** (Kumbhaniya, Bharela Marcha, Methi Bhajiya)\n• 🍦 **Artisanal Ice Creams** (Special Gotalo, Malai, Mawa Candies)\n• 🥤 **Chilled Beverages** (Chaas, Sosyo, Maaza)\n• 🕐 **Opening Hours** (4:00 PM – 11:45 PM daily)\n• 📍 **Location in Babra & Takeaways (+91 90991 28700)**\n\nHow may I help you today?",
-        sourceType: 'restaurant_info'
-      };
-    }
-
-    // 3. Why Choose UMA Kumbhaniya / USP intent
-    if (q.includes('why') || q.includes('choose') || q.includes('unique') || q.includes('speciality') || q.includes('feature') || q.includes('reason') || q.includes('કેમ') || q.includes('શા માટે')) {
-      return {
-        answer: "🌟 **Why Food Lovers Choose UMA Kumbhaniya in Babra:**\n\n1. 🌶 **Authentic Saurashtra Heritage:** Traditional Kathiyawadi recipes passed down through generations.\n2. 🫒 **Fried Fresh to Order:** Hot golden Kumbhaniya (₹50 / 100g) & Bhajiya fried continuously in fresh oil.\n3. 🍦 **Iconic Artisanal Ice Creams:** Famous for our rich **Special Gotalo (₹30)**, **Special Malai (₹30)**, and pure milk mawa candies.\n4. 🌱 **100% Pure Vegetarian:** Prepared with locally sourced Gujarat produce and premium spices in a hygienic kitchen.\n5. ⭐ **4.6★ Google Rating (1400+ Reviews):** Celebrated food landmark in Babra with heartfelt hospitality.\n6. 💰 **Transparent Pricing:** All hot snacks ₹50/100g, chilled beverages ₹20, ice creams ₹15–₹40.\n\n📍 *Visit us in Babra, Gujarat daily from 4:00 PM to 11:45 PM!*",
-        sourceType: 'restaurant_info'
-      };
-    }
-
-    // 4. Recommendations & Popular Dishes intent
-    if (q.includes('recommend') || q.includes('popular') || q.includes('best') || q.includes('special') || q.includes('famous') || q.includes('must try') || q.includes('suggest')) {
-      return {
-        answer: "🌟 **UMA Kumbhaniya Signature Recommendations:**\n\n1. 🌶 **કુંભણીયા (Kumbhaniya)** — ₹50 (100 gm)\n   *Our golden, crispy house specialty served fresh with chutneys.*\n2. 🌶 **મેથીના ભજીયા (Methi Bhajiya)** — ₹50 (100 gm)\n   *Soft, fragrant fenugreek fritters fried daily in fresh oil.*\n3. 🍦 **સ્પે. ગોટાળો (Special Gotalo Ice Cream)** — ₹30 / cup\n   *Our most famous artisanal dessert packed with rich dry-fruit textures.*\n4. 🥤 **છાસ (Chilled Spiced Buttermilk)** — ₹20\n   *Refreshing, lightly spiced authentic Gujarati accompaniment.*",
-        sourceType: 'menu'
-      };
-    }
-
-    // 4. Menu Overview & "What do you have/serve"
-    if (q.includes('menu') || q.includes('what do you serve') || q.includes('what food') || q.includes('what do you have') || q.includes('items') || q.includes('dishes') || q.includes('list')) {
-      return {
-        answer: "🍽 **UMA Kumbhaniya Complete Menu Categories:**\n\n• 🌶 **ગુજરાતી ભજીયા (Snacks - All ₹50/100gm):** કુંભણીયા, પટ્ટી મરચા, ભરેલા મરચા, મેથીના ભજીયા, બટેટા પતરી, ફ્રેન્ચ ફ્રાય\n• 🍦 **આઈસ્ક્રીમ (Ice Creams):** સ્પે. ગોટાળો (₹30), સ્પે. મલાઈ (₹30), ઉમા સ્પેશ્યલ (₹40), સીતાફળ (₹40), Candies (₹15–₹35), 1 kg Tubs (₹290–₹400)\n• 🥤 **પીણાં (Drinks - All ₹20):** સોસીયો, છાસ, થમ્સઅપ, સ્પ્રાઈટ, માઝા\n\n*You can view the full menu on the page or download our PDF menu!*",
-        sourceType: 'menu'
-      };
-    }
-
-    // 5. Vegetarian / Dietary inquiry
-    if (q.includes('veg') || q.includes('vegetarian') || q.includes('jain') || q.includes('egg') || q.includes('non veg') || q.includes('meat') || q.includes('halal') || q.includes('pure')) {
-      return {
-        answer: "🌱 **100% Pure Vegetarian:**\nAll snacks, Kumbhaniya, Bhajiya, ice creams, candies, and drinks at UMA Kumbhaniya are 100% pure vegetarian, prepared daily with fresh ingredients in a hygienic traditional kitchen.",
-        sourceType: 'faq'
-      };
-    }
-
-    // 6. Pricing & Rates inquiry
-    if (q.includes('price') || q.includes('pricing') || q.includes('cost') || q.includes('rate') || q.includes('how much') || q.includes('ભાવ')) {
-      return {
-        answer: "💰 **Official Pricing Overview:**\n• **All Snacks / Bhajiya:** ₹50 per 100 gm\n• **All Chilled Beverages:** ₹20 per bottle/glass\n• **Ice Cream Cups:** ₹30 – ₹40\n• **Ice Cream Candies:** ₹15 – ₹35\n• **1 kg Family Ice Cream Tubs:** ₹290 – ₹400\n*All prices are inclusive of applicable taxes.*",
-        sourceType: 'menu'
-      };
-    }
-
-    // 7. Hours intent
-    if (q.includes('hour') || q.includes('time') || q.includes('open') || q.includes('close') || q.includes('timing') || q.includes('ક્યારે') || q.includes('when')) {
-      return {
-        answer: "🕐 **Operating Hours:**\nWe are open **All Days from 04:00 PM to 11:45 PM IST** in Babra, Gujarat. Fresh hot snacks and ice creams are served daily!",
-        sourceType: 'restaurant_info'
-      };
-    }
-
-    // 8. Location / Directions intent
-    if (q.includes('where') || q.includes('location') || q.includes('address') || q.includes('map') || q.includes('direction') || q.includes('ક્યાં') || q.includes('બાબરા') || q.includes('city')) {
-      return {
-        answer: "📍 **Location & Address:**\nUMA Kumbhaniya is located in **Babra, Gujarat, India**.\n[Click here to open Google Maps Directions](https://share.google/b7FRXB55yZA1rSwgN).",
-        sourceType: 'restaurant_info'
-      };
-    }
-
-    // 9. Phone / Contact / Takeaway intent
-    if (q.includes('phone') || q.includes('call') || q.includes('number') || q.includes('contact') || q.includes('order') || q.includes('takeaway') || q.includes('parcel') || q.includes('delivery') || q.includes('ફોન')) {
-      return {
-        answer: "📞 **Phone & Takeaway Orders:**\nYou can call us directly at **+91 90991 28700** for takeaway orders or visiting enquiries in Babra.",
-        sourceType: 'restaurant_info'
-      };
-    }
-
-    // 10. Table booking / Reservation inquiry
-    if (q.includes('book') || q.includes('reservation') || q.includes('reserve') || q.includes('table')) {
-      return {
-        answer: "✦ **Walk-in Hospitality:**\nWe do not operate a table reservation system. We warmly welcome all walk-in guests directly from 4:00 PM to 11:45 PM daily!",
-        sourceType: 'faq'
-      };
-    }
-
-    // 11. Price filter (under X)
-    const priceMatch = q.match(/(?:under|below|less than|within)\s*(?:₹|rs\.?|inr)?\s*(\d+)/i);
-    if (priceMatch) {
-      const maxP = parseInt(priceMatch[1], 10);
-      const filtered = allDishesList.filter(d => {
-        const pNum = parseInt(d.price.replace(/[^\d]/g, ''), 10);
-        return pNum && pNum <= maxP;
-      });
-      if (filtered.length > 0) {
-        const list = filtered.map(i => `• **${i.name}** (${i.categoryName}) — ${i.price}`).join('\n');
-        return {
-          answer: `✨ **Dishes Under ₹${maxP}:**\n\n${list}`,
-          sourceType: 'menu'
-        };
-      }
-    }
-
-    // 12. Snacks category query
-    if (q.includes('snack') || q.includes('bhajiya') || q.includes('kumbhaniya') || q.includes('ભજીયા') || q.includes('કુંભણીયા') || q.includes('marcha') || q.includes('fry') || q.includes('pakora')) {
-      const items = fullMenuData['ભજીયા'].map(i => `• **${i.name}** — ${i.price} (${i.desc})`).join('\n');
-      return {
-        answer: `🌶 **Our Handcrafted Gujarati Snacks (All ₹50 per 100 gm):**\n\n${items}`,
-        sourceType: 'menu'
-      };
-    }
-
-    // 13. Ice Cream query
-    if (q.includes('ice cream') || q.includes('icecream') || q.includes('sweet') || q.includes('dessert') || q.includes('આઈસ્ક્રીમ') || q.includes('મલાઈ') || q.includes('candy') || q.includes('gotalo')) {
-      const items = fullMenuData['Ice Cream'].map(i => `• **${i.name}** — ${i.price}`).join('\n');
-      return {
-        answer: `🍦 **Our Artisanal Ice Creams & Candies:**\n\n${items}`,
-        sourceType: 'menu'
-      };
-    }
-
-    // 14. Drinks query
-    if (q.includes('drink') || q.includes('chaas') || q.includes('beverage') || q.includes('cold') || q.includes('છાસ') || q.includes('સોસીયો') || q.includes('maaza') || q.includes('sprite')) {
-      const items = fullMenuData['Drinks'].map(i => `• **${i.name}** — ${i.price}`).join('\n');
-      return {
-        answer: `🥤 **Refreshing Chilled Beverages (All ₹20):**\n\n${items}`,
-        sourceType: 'menu'
-      };
-    }
-
-    // 15. Search specific menu dish
-    const qNorm = normalizePhonetic(q);
-    const matched = allDishesList.filter(d => {
-      const combined = `${d.name} ${d.enName || ''} ${d.desc || ''} ${d.keywords || ''} ${d.categoryName}`.toLowerCase();
-      const combinedNorm = normalizePhonetic(combined);
-      return combined.includes(q) || combinedNorm.includes(qNorm);
-    });
-    if (matched.length > 0) {
-      const list = matched.map(m => `• **${m.name}** (${m.enName || m.categoryName}): ${m.price} — *${m.desc}*`).join('\n');
-      return {
-        answer: `✨ **Found Matching Dish:**\n\n${list}\n\nHave any questions? Call us directly at **+91 90991 28700**!`,
-        sourceType: 'menu'
-      };
-    }
-
-    // 16. About / Heritage query
-    if (q.includes('about') || q.includes('story') || q.includes('history') || q.includes('heritage') || q.includes('who are you')) {
-      return {
-        answer: "🏛 **About UMA Kumbhaniya:**\nUMA Kumbhaniya is a celebrated food landmark in Babra, Gujarat. We bring the authentic taste of Saurashtra with recipes passed down through generations. Every dish is crafted from fresh ingredients with generous hospitality.",
-        sourceType: 'website'
-      };
-    }
-
-    return {
-      answer: "I couldn't find that information on the restaurant's website. You can call us directly at **+91 90991 28700** for any specific enquiries!",
-      sourceType: null
-    };
-  }
-
-  // ------------------------------------------------------------------------
-  // Mode Controller (8-Hour Rolling Limit & VIP Passcode Unlock)
-  // ------------------------------------------------------------------------
-  const MAX_SMART_MSGS = 5;
-  const WINDOW_MS = 8 * 60 * 60 * 1000; // 8 hours in milliseconds
-  const VIP_PASSCODE = 'Uma@2007';
-
-  const conciergeUnlockBtn = document.getElementById('conciergeUnlockBtn');
-  const conciergeUnlockPanel = document.getElementById('conciergeUnlockPanel');
-  const unlockPanelCloseBtn = document.getElementById('unlockPanelCloseBtn');
-  const unlockPasscodeForm = document.getElementById('unlockPasscodeForm');
-  const unlockPasscodeInput = document.getElementById('unlockPasscodeInput');
-  const unlockErrorMsg = document.getElementById('unlockErrorMsg');
-
-  const conciergeModeToggle = document.getElementById('conciergeModeToggle');
-  const conciergeModeIcon = document.getElementById('conciergeModeIcon');
-  const conciergeModeText = document.getElementById('conciergeModeText');
-
-  function isVipUnlocked() {
-    return localStorage.getItem('uma_vip_unlocked') === 'true';
-  }
-
-  if (conciergeUnlockBtn) {
-    conciergeUnlockBtn.addEventListener('click', () => {
-      if (conciergeUnlockPanel) {
-        const isHidden = conciergeUnlockPanel.style.display === 'none';
-        conciergeUnlockPanel.style.display = isHidden ? 'block' : 'none';
-        if (isHidden && unlockPasscodeInput) {
-          unlockPasscodeInput.value = '';
-          if (unlockErrorMsg) unlockErrorMsg.style.display = 'none';
-          unlockPasscodeInput.focus();
-        }
-      }
-    });
-  }
-
-  if (unlockPanelCloseBtn) {
-    unlockPanelCloseBtn.addEventListener('click', () => {
-      if (conciergeUnlockPanel) conciergeUnlockPanel.style.display = 'none';
-    });
-  }
-
-  if (unlockPasscodeForm) {
-    unlockPasscodeForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const entered = (unlockPasscodeInput ? unlockPasscodeInput.value.trim() : '');
-      if (entered === VIP_PASSCODE) {
-        localStorage.setItem('uma_vip_unlocked', 'true');
-        if (conciergeUnlockPanel) conciergeUnlockPanel.style.display = 'none';
-        updateModeUI();
-        appendChatMessage("👑 **VIP Access Activated!**\nUnlimited Smart AI questions are now unlocked on this device.", false, 'restaurant_info');
-      } else {
-        if (unlockErrorMsg) {
-          unlockErrorMsg.textContent = '❌ Incorrect password. Please try again.';
-          unlockErrorMsg.style.display = 'block';
-        }
-      }
-    });
-  }
-
-  function getSmartTimestamps() {
-    try {
-      const raw = localStorage.getItem('uma_smart_timestamps_v3');
-      const list = raw ? JSON.parse(raw) : [];
-      const now = Date.now();
-      // Keep only timestamps within the last 8 hours
-      const valid = list.filter(ts => (now - ts) < WINDOW_MS);
-      if (valid.length !== list.length) {
-        localStorage.setItem('uma_smart_timestamps_v3', JSON.stringify(valid));
-      }
-      return valid;
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function recordSmartCall() {
-    const valid = getSmartTimestamps();
-    valid.push(Date.now());
-    localStorage.setItem('uma_smart_timestamps_v3', JSON.stringify(valid));
-  }
-
-  const conciergeFullscreenBtn = document.getElementById('conciergeFullscreenBtn');
-  const conciergeFullscreenIcon = document.getElementById('conciergeFullscreenIcon');
-
-  if (conciergeFullscreenBtn) {
-    conciergeFullscreenBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (conciergeDrawer) {
-        const isFull = conciergeDrawer.classList.toggle('fullscreen');
-        if (conciergeFullscreenIcon) {
-          conciergeFullscreenIcon.className = isFull ? 'fas fa-compress' : 'fas fa-expand';
-        }
-        conciergeFullscreenBtn.title = isFull ? 'Exit Fullscreen' : 'Toggle Fullscreen';
-      }
-    });
-  }
-
-  function getTimeRemainingText(timestamps) {
-    if (!timestamps || timestamps.length === 0) return '';
-    const now = Date.now();
-    const oldest = timestamps[0];
-    const msLeft = Math.max(0, WINDOW_MS - (now - oldest));
-    let hours = Math.floor(msLeft / (60 * 60 * 1000));
-    let mins = Math.floor((msLeft % (60 * 60 * 1000)) / (60 * 1000));
-    if (mins === 0 && hours === 0) return '1m';
-    if (hours > 0) return `${hours}h ${mins}m`;
-    return `${mins}m`;
-  }
-
-  let currentMode = isVipUnlocked() ? 'smart' : ((getSmartTimestamps().length >= MAX_SMART_MSGS) ? 'local' : (sessionStorage.getItem('uma_ai_mode') || 'smart'));
-
-  function updateModeUI() {
-    if (!conciergeModeToggle || !conciergeModeText) return;
-
-    if (isVipUnlocked()) {
-      currentMode = 'smart';
-      conciergeModeToggle.className = 'concierge-mode-toggle mode-vip';
-      conciergeModeToggle.title = '👑 VIP Mode Active: Unlimited Smart AI queries on this device.';
-      conciergeModeText.textContent = '👑 VIP';
-      if (conciergeModeIcon) conciergeModeIcon.className = 'fas fa-crown';
-      return;
-    }
-
-    const validTimestamps = getSmartTimestamps();
-    const used = validTimestamps.length;
-
-    if (used >= MAX_SMART_MSGS) {
-      currentMode = 'local';
-      const timeRemaining = getTimeRemainingText(validTimestamps);
-      conciergeModeToggle.className = 'concierge-mode-toggle mode-local limit-reached';
-      conciergeModeToggle.title = `8-Hour limit (5/5) reached. Resets in ${timeRemaining}. Running on Fast Engine.`;
-      conciergeModeText.textContent = `Fast (${timeRemaining})`;
-      if (conciergeModeIcon) conciergeModeIcon.className = 'fas fa-bolt';
-      return;
-    }
-
-    if (currentMode === 'smart') {
-      const remaining = MAX_SMART_MSGS - used;
-      conciergeModeToggle.className = 'concierge-mode-toggle';
-      conciergeModeToggle.title = `Using Smart AI (Llama 120B). ${remaining} calls left in this 8-hour window. Click to switch to Fast Engine.`;
-      conciergeModeText.textContent = `Smart (${remaining})`;
-      if (conciergeModeIcon) conciergeModeIcon.className = 'fas fa-sparkles';
-    } else {
-      conciergeModeToggle.className = 'concierge-mode-toggle mode-local';
-      conciergeModeToggle.title = 'Using Fast Local Engine. Click to switch to Smart AI.';
-      conciergeModeText.textContent = 'Fast Engine';
-      if (conciergeModeIcon) conciergeModeIcon.className = 'fas fa-bolt';
-    }
-  }
-
-  if (conciergeModeToggle) {
-    conciergeModeToggle.addEventListener('click', () => {
-      if (isVipUnlocked()) return; // VIP is always active
-      const used = getSmartTimestamps().length;
-      if (used >= MAX_SMART_MSGS) {
-        return; // Locked once 8-hour limit is reached
-      }
-      currentMode = (currentMode === 'smart') ? 'local' : 'smart';
-      sessionStorage.setItem('uma_ai_mode', currentMode);
-      updateModeUI();
-    });
-  }
-
-  updateModeUI();
-
-  async function handleConciergeQuery(query) {
-    const q = query.trim();
-    if (!q) return;
-
-    appendChatMessage(q, true);
-    chatHistory.push({ role: 'user', content: q });
-    showTyping(true);
-    UMAAnalytics.track('ai_concierge_query', { query: q });
-
-    const isVip = isVipUnlocked();
-    const validTimestamps = getSmartTimestamps();
-    const willUseSmart = isVip || (validTimestamps.length < MAX_SMART_MSGS && currentMode === 'smart');
-    const effectiveMode = willUseSmart ? 'smart' : 'local';
-
-    // Instant zero-lag 8-hour timestamp recording and UI update
-    if (willUseSmart && !isVip) {
-      recordSmartCall();
-      if (getSmartTimestamps().length >= MAX_SMART_MSGS) {
-        currentMode = 'local';
-      }
-      updateModeUI();
-    }
-
-    try {
-      // Attempt Netlify functions or Node Express endpoint
-      const primaryEndpoint = window.location.hostname.includes('netlify')
-        ? '/.netlify/functions/chat'
-        : '/api/ai/chat';
-
-      let response = await fetch(primaryEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          message: q, 
-          history: chatHistory, 
-          mode: 'smart',
-          passcode: isVip ? VIP_PASSCODE : ''
-        })
-      }).catch(() => null);
-
-      // If primary endpoint failed or 404, try secondary endpoint
-      if (!response || !response.ok) {
-        const fallbackEndpoint = primaryEndpoint === '/api/ai/chat' ? '/.netlify/functions/chat' : '/api/ai/chat';
-        try {
-          const res2 = await fetch(fallbackEndpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-              message: q, 
-              history: chatHistory, 
-              mode: 'smart',
-              passcode: isVip ? VIP_PASSCODE : ''
-            })
-          });
-          if (res2 && res2.ok) response = res2;
-        } catch (e) {
-          // ignore fallback fetch error
-        }
-      }
-
-      if (response && response.ok) {
-        const data = await response.json();
-        showTyping(false);
-        const answer = data.answer || "I couldn't find that information on the restaurant's website.";
-        appendChatMessage(answer, false, data.sourceType);
-        chatHistory.push({ role: 'bot', content: answer });
-        return;
-      }
-    } catch (err) {
-      console.warn('AI Endpoint fallback to local engine:', err);
-    }
-
-    // Instant local grounded fallback for static Netlify host
-    setTimeout(() => {
-      showTyping(false);
-      const fallback = executeLocalFallback(q);
-      appendChatMessage(fallback.answer, false, fallback.sourceType);
-      chatHistory.push({ role: 'bot', content: fallback.answer });
-    }, 350);
-  }
-
-  if (conciergeForm) {
-    conciergeForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (conciergeInput && conciergeInput.value.trim()) {
-        const text = conciergeInput.value.trim();
-        conciergeInput.value = '';
-        handleConciergeQuery(text);
-      }
-    });
-  }
-
-
-
-  // ------------------------------------------------------------------------
-  // Live Distance Calculator — Haversine Formula
-  // ------------------------------------------------------------------------
-  const calcDistanceBtn = document.getElementById('calcDistanceBtn');
-  const distanceResult = document.getElementById('distanceResult');
-  const distanceValue = document.getElementById('distanceValue');
-
-  const RESTAURANT_LAT = 21.8421255;
-  const RESTAURANT_LNG = 71.2986685;
-
-  function calculateHaversine(lat1, lon1, lat2, lon2) {
-    const R = 6371; // Earth's radius in km
-    const dLat = (lat2 - lat1) * (Math.PI / 180);
-    const dLon = (lon2 - lon1) * (Math.PI / 180);
-    const a = 
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * 
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
-  }
-
-  if (calcDistanceBtn) {
-    calcDistanceBtn.addEventListener('click', () => {
-      if (!navigator.geolocation) {
-        alert('Geolocation is not supported by your browser.');
-        return;
-      }
-
-      calcDistanceBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Locating...';
-
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const userLat = position.coords.latitude;
-          const userLng = position.coords.longitude;
-          const distKm = calculateHaversine(userLat, userLng, RESTAURANT_LAT, RESTAURANT_LNG);
-          
-          if (distanceResult && distanceValue) {
-            distanceResult.style.display = 'flex';
-            const navUrl = `https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLng}&destination=21.8421255,71.2986685`;
-            const formattedDist = distKm < 1 ? Math.round(distKm * 1000) + ' m' : distKm.toFixed(1) + ' km';
-            distanceValue.innerHTML = `${formattedDist} <a href="${navUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem;margin-left:8px;color:var(--gold-highlight);text-decoration:underline;"><i class="fas fa-location-arrow"></i> Start Directions</a>`;
-          }
-          calcDistanceBtn.innerHTML = '<i class="fas fa-check"></i> Location Found';
-          UMAAnalytics.track('direction_click', { distance_km: distKm });
-        },
-        (error) => {
-          console.error('Geolocation error:', error);
-          calcDistanceBtn.innerHTML = '<i class="fas fa-map-pin"></i> Find My Distance';
-          alert('Could not access your location. Please check browser permissions or use the navigation button below.');
-        }
-      );
-    });
-  }
-
-  // ------------------------------------------------------------------------
-  // Editorial Gallery Lightbox
-  // ------------------------------------------------------------------------
-  const galleryCards = document.querySelectorAll('.gallery-card');
-  const galleryLightbox = document.getElementById('galleryLightbox');
-  const lightboxImg = document.getElementById('lightboxImg');
-  const lightboxCaption = document.getElementById('lightboxCaption');
-  const lightboxClose = document.getElementById('lightboxClose');
-
-  galleryCards.forEach(card => {
-    card.addEventListener('click', () => {
-      const imgSrc = card.getAttribute('data-img');
-      const caption = card.getAttribute('data-caption');
-      if (galleryLightbox && lightboxImg) {
-        lightboxImg.src = imgSrc;
-        if (lightboxCaption) lightboxCaption.textContent = caption || '';
-        galleryLightbox.classList.add('open');
-        document.body.style.overflow = 'hidden';
-      }
-    });
-  });
-
-  if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
-  if (galleryLightbox) {
-    galleryLightbox.addEventListener('click', (e) => {
-      if (e.target === galleryLightbox) closeLightbox();
-    });
-  }
-
-  function closeLightbox() {
-    if (galleryLightbox) {
-      galleryLightbox.classList.remove('open');
-      document.body.style.overflow = '';
-    }
-  }
-
-  // Full Menu Modal
   const menuModal = document.getElementById('menuModal');
-  const closeModal = document.getElementById('closeModal');
-  const viewFullMenuBtn = document.getElementById('viewFullMenu');
+  const modalMenuContent = document.getElementById('modalMenuContent');
 
-  function buildModal() {
-    const container = document.getElementById('modalMenuContent');
-    if (!container) return;
-    container.innerHTML = '';
+  function buildFullMenuModal() {
+    if (!modalMenuContent) return;
+    const grouped = new Map();
+    menuItems.forEach(item => {
+      if (!grouped.has(item.category)) grouped.set(item.category, []);
+      grouped.get(item.category).push(item);
+    });
 
-    const categoryIcons = {
-      'ભજીયા': 'fas fa-pepper-hot',
-      'Ice Cream': 'fas fa-ice-cream',
-      'Drinks': 'fas fa-glass-water',
-    };
-
-    Object.entries(fullMenuData).forEach(([cat, items]) => {
-      const section = document.createElement('div');
-      section.className = 'modal-category';
-      section.innerHTML = `<h4><i class="${categoryIcons[cat] || 'fas fa-utensils'}"></i> ${cat}</h4>`;
-      
+    let html = '';
+    grouped.forEach((items, cat) => {
+      html += `<div class="modal-category"><h4>${escapeHtml(cat)}</h4>`;
       items.forEach(item => {
-        const row = document.createElement('div');
-        row.className = 'modal-item';
-        row.innerHTML = `
-          <div class="modal-item-name">${item.name}</div>
-          <div class="modal-item-price">${item.price}</div>`;
-        section.appendChild(row);
+        const statusNote = item.available === false ? ' <span class="badge-tag badge-unavailable">Currently Unavailable</span>' : '';
+        html += `
+          <div class="modal-item">
+            <div><strong>${escapeHtml(item.name)}</strong> (${escapeHtml(item.english_name)})${statusNote}</div>
+            <div class="modal-item-price">${escapeHtml(item.price_display)}</div>
+          </div>`;
       });
-      container.appendChild(section);
+      html += '</div>';
     });
+    modalMenuContent.innerHTML = html;
   }
 
-  if (viewFullMenuBtn) {
-    viewFullMenuBtn.addEventListener('click', () => {
-      buildModal();
-      if (menuModal) {
-        menuModal.classList.add('open');
-        document.body.style.overflow = 'hidden';
-      }
-    });
-  }
+  document.getElementById('viewFullMenu')?.addEventListener('click', () => {
+    buildFullMenuModal();
+    menuModal?.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  });
 
-  if (closeModal) closeModal.addEventListener('click', closeMenuModal);
-  if (menuModal) {
-    menuModal.addEventListener('click', (e) => {
-      if (e.target === menuModal) closeMenuModal();
-    });
-  }
+  document.getElementById('closeModal')?.addEventListener('click', () => {
+    menuModal?.classList.remove('open');
+    document.body.style.overflow = '';
+  });
 
-  function closeMenuModal() {
-    if (menuModal) {
+  menuModal?.addEventListener('click', (e) => {
+    if (e.target === menuModal) {
       menuModal.classList.remove('open');
       document.body.style.overflow = '';
     }
-  }
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      if (menuModal && menuModal.classList.contains('open')) closeMenuModal();
-      if (galleryLightbox && galleryLightbox.classList.contains('open')) closeLightbox();
-      if (dishDetailModal && dishDetailModal.classList.contains('open')) {
-        dishDetailModal.classList.remove('open');
-        document.body.style.overflow = '';
-      }
-      if (conciergeDrawer && conciergeDrawer.classList.contains('open')) {
-        closeConcierge();
-      }
-    }
   });
 
-  // ------------------------------------------------------------------------
-  // Download Menu PDF Logic (html2canvas & jsPDF)
-  // ------------------------------------------------------------------------
-  const downloadBtn = document.getElementById('downloadMenu');
-  const modalDownloadPdfBtn = document.getElementById('modalDownloadPdfBtn');
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  function generateMenuHTML() {
+    const grouped = new Map();
+    menuItems.forEach(item => {
+      if (!grouped.has(item.category)) grouped.set(item.category, []);
+      grouped.get(item.category).push(item);
+    });
+
+    let sectionsHtml = '';
+    grouped.forEach((items, cat) => {
+      const rows = items.map(item => `
+        <tr>
+          <td style="padding:7px 8px;border-bottom:1px dashed #D2C7B0;font-family:'Noto Sans Gujarati',sans-serif;font-size:12.5px;color:#1F241E;">
+            <strong>${escapeHtml(item.name)}</strong>
+            <span style="color:#4B5249;font-size:11px;"> (${escapeHtml(item.english_name)})</span>
+            ${item.available === false ? '<span style="color:#B42318;font-size:10px;font-weight:700;"> [Unavailable]</span>' : ''}
+          </td>
+          <td style="padding:7px 8px;border-bottom:1px dashed #D2C7B0;text-align:right;font-size:11.5px;font-weight:700;color:#2F4228;white-space:nowrap;">
+            ${escapeHtml(item.price_display)}
+          </td>
+        </tr>`).join('');
+
+      sectionsHtml += `
+        <div style="margin-bottom:18px;">
+          <div style="background:#2F4228;color:#FAF6EE;padding:7px 12px;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:0.04em;margin-bottom:6px;">
+            ${escapeHtml(cat)}
+          </div>
+          <table width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
+        </div>`;
+    });
+
+    return `
+      <div class="pdf-page" style="width:794px;background:#FAF6EE;padding:34px 40px;box-sizing:border-box;font-family:'Plus Jakarta Sans','Noto Sans Gujarati',sans-serif;color:#1F241E;border:3px solid #2F4228;">
+        <div style="text-align:center;border-bottom:2px solid #B88B2A;padding-bottom:16px;margin-bottom:20px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.2em;color:#B88B2A;text-transform:uppercase;">Babra, Gujarat 365421</div>
+          <div style="font-size:28px;font-weight:700;color:#2F4228;margin-top:4px;">UMA KUMBHANIYA</div>
+          <div style="font-family:'Noto Sans Gujarati',sans-serif;font-size:16px;font-weight:700;color:#1F241E;margin-top:4px;">ઉમા કુંભણીયા &amp; કોઠી આઈસ્ક્રીમ</div>
+          <div style="font-size:11px;color:#4B5249;margin-top:8px;">
+            📞 ${escapeHtml(restaurantPhone)} &nbsp;•&nbsp; 🕒 All Days: 04:00 PM – 11:45 PM &nbsp;•&nbsp; 🌱 100% Pure Vegetarian
+          </div>
+          <div style="font-size:10.5px;color:#2F4228;margin-top:4px;">
+            Served with Red &amp; Green Chutney &nbsp;•&nbsp; Ice Cream Supplied by Shraddha Kothi Icecream
+          </div>
+        </div>
+        ${sectionsHtml}
+        <div style="text-align:center;padding-top:12px;border-top:1px solid #D2C7B0;font-size:10.5px;color:#4B5249;">
+          All prices are inclusive of applicable taxes • Subject to availability • ${escapeHtml(restaurant.website_url || 'https://umakumbhaniya.netlify.app/')}
+        </div>
+      </div>`;
+  }
 
   async function triggerDownloadMenuPDF(btn) {
+    const originalHtml = btn ? btn.innerHTML : '';
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Generating...';
     }
     try {
       if (!window.html2canvas) {
@@ -1760,26 +1353,22 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!window.jspdf) {
         await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
       }
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
-      }
+      if (document.fonts?.ready) await document.fonts.ready;
 
       const wrap = document.createElement('div');
       wrap.id = 'pdf-render-wrapper';
       wrap.style.cssText = 'position:fixed;left:-99999px;top:0;width:794px;z-index:-1;pointer-events:none;';
       wrap.innerHTML = generateMenuHTML();
       document.body.appendChild(wrap);
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise(r => setTimeout(r, 350));
 
       const target = wrap.querySelector('.pdf-page') || wrap;
       const canvas = await html2canvas(target, {
-        scale: 2, useCORS: true, allowTaint: true,
-        backgroundColor: '#0E0E0E', logging: false,
-        width: 794, windowWidth: 794, scrollX: 0, scrollY: 0,
-        onclone: (doc) => {
-          const el = doc.getElementById('pdf-render-wrapper');
-          if (el) { el.style.left = '0'; el.style.position = 'static'; }
-        }
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#FAF6EE',
+        width: 794,
+        windowWidth: 794
       });
       document.body.removeChild(wrap);
 
@@ -1787,296 +1376,1007 @@ document.addEventListener('DOMContentLoaded', () => {
       const pdfW = 210;
       const pdfH = (canvas.height * pdfW) / canvas.width;
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pdfW, pdfH] });
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, pdfW, pdfH, undefined, 'FAST');
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, pdfW, pdfH, undefined, 'FAST');
       pdf.save('UMA-Kumbhaniya-Menu.pdf');
+      showToast('Menu PDF downloaded!');
     } catch (err) {
       console.error('PDF error:', err);
-      alert('Could not generate PDF. Please try again.');
+      showToast('Could not generate PDF. Please try again.');
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-download"></i> Download Menu PDF';
+        btn.innerHTML = originalHtml;
       }
     }
   }
 
-  if (downloadBtn) downloadBtn.addEventListener('click', () => triggerDownloadMenuPDF(downloadBtn));
-  if (modalDownloadPdfBtn) modalDownloadPdfBtn.addEventListener('click', () => triggerDownloadMenuPDF(modalDownloadPdfBtn));
-
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = src; s.onload = resolve; s.onerror = reject;
-      document.head.appendChild(s);
-    });
-  }
-
-  function generateMenuHTML() {
-    // Each item: name ...dotted... price (native table valign=middle)
-    const itemRow = (item) => `
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:5px;">
-        <tr>
-          <td valign="middle" style="padding:9px 0;font-family:Noto Sans Gujarati,sans-serif;font-size:13.5px;font-weight:600;color:#F0EBE0;white-space:nowrap;">${item.name}</td>
-          <td valign="middle" style="padding:9px 8px;border-bottom:1px dotted rgba(201,162,39,0.35);"></td>
-          <td valign="middle" width="85" style="padding:9px 0;font-family:Plus Jakarta Sans,sans-serif;font-size:13px;font-weight:700;color:#E8C84A;text-align:right;white-space:nowrap;">${item.price}</td>
-        </tr>
-      </table>`;
-
-    // Build category sections — 2 columns
-    let sections = '';
-    Object.entries(fullMenuData).forEach(([cat, items]) => {
-      const icon = { 'ભજીયા': '🌶️', 'Ice Cream': '🍦', 'Drinks': '🥤' }[cat] || '✦';
-      const half = Math.ceil(items.length / 2);
-      const leftHTML  = items.slice(0, half).map(itemRow).join('');
-      const rightHTML = items.slice(half).map(itemRow).join('');
-
-      sections += `
-      <div style="margin-bottom:24px;">
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">
-          <tr>
-            <td valign="middle" style="border-bottom:1px solid rgba(201,162,39,0.3);"></td>
-            <td valign="middle" style="text-align:center;padding:0 18px;white-space:nowrap;">
-              <span style="font-size:16px;">${icon}</span>
-              <span style="font-family:Cinzel,serif;font-size:16px;font-weight:700;color:#E8D7A5;letter-spacing:0.08em;margin-left:6px;">${cat}</span>
-            </td>
-            <td valign="middle" style="border-bottom:1px solid rgba(201,162,39,0.3);"></td>
-          </tr>
-        </table>
-        <table width="100%" cellpadding="0" cellspacing="0" border="0">
-          <tr>
-            <td valign="top" width="50%" style="padding:0 12px 0 0;">${leftHTML}</td>
-            <td valign="top" width="50%" style="padding:0 0 0 12px;">${rightHTML}</td>
-          </tr>
-        </table>
-      </div>`;
-    });
-
-    return `
-    <div class="pdf-page" style="width:794px;background:#0E0E0E;padding:40px 46px 32px;box-sizing:border-box;font-family:Plus Jakarta Sans,sans-serif;color:#F0EBE0;border:2px solid #C9A227;position:relative;">
-
-      <!-- Inner border frame -->
-      <div style="position:absolute;top:8px;left:8px;right:8px;bottom:8px;border:1px solid rgba(201,162,39,0.3);pointer-events:none;"></div>
-
-      <!-- Header -->
-      <div style="text-align:center;padding:0 24px 22px;margin-bottom:24px;">
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.35em;color:#C9A227;text-transform:uppercase;margin-bottom:10px;">— Babra, Gujarat —</div>
-        <div style="font-family:Cinzel,serif;font-size:30px;font-weight:700;color:#FFFFFF;letter-spacing:0.06em;line-height:1.15;">UMA KUMBHANIYA</div>
-        <div style="font-family:Cinzel,serif;font-size:15px;font-weight:600;color:#C9A227;letter-spacing:0.15em;margin-top:4px;">&amp; ICE CREAM</div>
-        <div style="font-family:Noto Sans Gujarati,sans-serif;font-size:17px;font-weight:700;color:#E8D7A5;margin-top:10px;">ઉમા કુંભણીયા અને આઈસ્ક્રીમ</div>
-
-        <!-- Info line -->
-        <div style="text-align:center;margin-top:12px;">
-          <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
-            <tr>
-              <td valign="middle" style="padding:5px 14px;font-size:11px;color:#C9A880;font-weight:600;text-align:center;">📍 Babra, Gujarat</td>
-              <td valign="middle" style="padding:5px 0;color:rgba(201,162,39,0.35);font-size:10px;">•</td>
-              <td valign="middle" style="padding:5px 14px;font-size:11px;color:#C9A880;font-weight:600;text-align:center;">📞 +91 90991 28700</td>
-              <td valign="middle" style="padding:5px 0;color:rgba(201,162,39,0.35);font-size:10px;">•</td>
-              <td valign="middle" style="padding:5px 14px;font-size:11px;color:#C9A880;font-weight:600;text-align:center;">🕒 4:00 PM – 11:45 PM</td>
-              <td valign="middle" style="padding:5px 0;color:rgba(201,162,39,0.35);font-size:10px;">•</td>
-              <td valign="middle" style="padding:5px 14px;font-size:11px;color:#C9A880;font-weight:600;text-align:center;">🌱 100% Pure Veg</td>
-            </tr>
-          </table>
-        </div>
-      </div>
-
-      <!-- Menu items -->
-      ${sections}
-
-      <!-- Footer -->
-      <div style="text-align:center;margin-top:8px;padding-top:16px;border-top:1px solid rgba(201,162,39,0.3);">
-        <div style="font-size:10.5px;color:#C9A227;font-weight:600;margin-bottom:3px;">Prepared Fresh Every Evening · Pure Ingredients · Traditional Taste</div>
-        <div style="font-size:9.5px;color:#777;margin-bottom:5px;">Subject to availability · For party orders &amp; takeaways call +91 90991 28700</div>
-        <div style="font-family:Cinzel,serif;font-size:11px;font-weight:700;color:#E8D7A5;letter-spacing:0.12em;">— UMA KUMBHANIYA · BABRA —</div>
-      </div>
-    </div>`;
-  }
+  document.getElementById('downloadMenu')?.addEventListener('click', function () {
+    triggerDownloadMenuPDF(this);
+  });
+  document.getElementById('modalDownloadPdfBtn')?.addEventListener('click', function () {
+    triggerDownloadMenuPDF(this);
+  });
 
   // ------------------------------------------------------------------------
-  // EmailJS Form Submission Handling (Preserved Service & Template IDs)
+  // 8. Live Verified Google Reviews Loader
+  // ------------------------------------------------------------------------
+  async function loadGoogleReviews() {
+    const ratingEl = document.getElementById('reviewsRatingNumber');
+    const heroRatingEl = document.getElementById('heroRatingValue');
+    const metaEl = document.getElementById('reviewsMetaText');
+    const gridEl = document.getElementById('reviewsGrid');
+    if (!gridEl) return;
+
+    try {
+      const res = await fetchWithTimeout('/api/reviews', {}, 8000);
+      if (!res.ok) throw new Error(`Reviews request failed (HTTP ${res.status})`);
+      const data = await res.json();
+
+      if (typeof data.rating === 'number') {
+        if (ratingEl) ratingEl.textContent = data.rating.toFixed(1);
+        if (heroRatingEl) {
+          heroRatingEl.textContent = data.totalReviews
+            ? `${data.rating.toFixed(1)} / 5 (${data.totalReviews} Google reviews)`
+            : `${data.rating.toFixed(1)} / 5 on Google`;
+        }
+      }
+
+      if (metaEl) {
+        metaEl.textContent = data.totalReviews
+          ? `Based on ${data.totalReviews} verified Google reviews`
+          : (data.ratingSource || 'Google Business Profile');
+      }
+
+      if (Array.isArray(data.reviews) && data.reviews.length > 0) {
+        gridEl.innerHTML = data.reviews.map(rev => {
+          const stars = '★'.repeat(Math.max(1, Math.min(5, Math.round(rev.rating || 5))));
+          return `
+            <article class="review-card">
+              <div class="review-card-header">
+                <span class="review-author">${escapeHtml(rev.author)}</span>
+                <span class="review-time">${escapeHtml(rev.relativeTime)}</span>
+              </div>
+              <div class="review-stars" aria-label="${rev.rating} out of 5 stars">${stars}</div>
+              <p class="review-text">${escapeHtml(rev.text)}</p>
+            </article>`;
+        }).join('');
+      } else {
+        gridEl.innerHTML = `
+          <div class="reviews-empty-notice">
+            <p><strong>Verified Google Business Profile</strong></p>
+            <p style="margin-top:6px;">Read genuine customer reviews or share your experience directly on our official Google Maps page.</p>
+          </div>`;
+      }
+    } catch (err) {
+      console.warn('[Reviews] Using verified profile summary fallback:', err?.message || err);
+      gridEl.innerHTML = `
+        <div class="reviews-empty-notice">
+          <p>Read genuine customer reviews or leave feedback on our official Google Business page.</p>
+        </div>`;
+    }
+  }
+
+  loadGoogleReviews();
+
+  // ------------------------------------------------------------------------
+  // 9. Gallery Lightbox
+  // ------------------------------------------------------------------------
+  const galleryLightbox = document.getElementById('galleryLightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxCaption = document.getElementById('lightboxCaption');
+
+  document.querySelectorAll('.gallery-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (!galleryLightbox || !lightboxImg) return;
+      lightboxImg.src = card.getAttribute('data-img') || '';
+      if (lightboxCaption) lightboxCaption.textContent = card.getAttribute('data-caption') || '';
+      galleryLightbox.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  function closeLightbox() {
+    galleryLightbox?.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('lightboxClose')?.addEventListener('click', closeLightbox);
+  galleryLightbox?.addEventListener('click', (e) => {
+    if (e.target === galleryLightbox) closeLightbox();
+  });
+
+  // ------------------------------------------------------------------------
+  // 10. Live Driving Distance Calculator (OSRM Road Route + High-Accuracy GPS)
+  // ------------------------------------------------------------------------
+  const calcDistanceBtn = document.getElementById('calcDistanceBtn');
+  const distanceResult = document.getElementById('distanceResult');
+  const distanceValue = document.getElementById('distanceValue');
+
+  function calculateHaversine(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  async function resolveRoadDistance(originLat, originLng) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${originLng},${originLat};${restaurantLng},${restaurantLat}?overview=false`;
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error('OSRM failed');
+      const data = await res.json();
+      const route = data?.routes?.[0];
+      if (route && typeof route.distance === 'number') {
+        return {
+          km: route.distance / 1000,
+          mins: Math.max(1, Math.round((route.duration || 0) / 60)),
+          isRoad: true
+        };
+      }
+    } catch (err) {
+      console.warn('[Distance] OSRM road route unavailable, using Haversine fallback:', err?.message || err);
+    } finally {
+      clearTimeout(timer);
+    }
+    return {
+      km: calculateHaversine(originLat, originLng, restaurantLat, restaurantLng),
+      mins: null,
+      isRoad: false
+    };
+  }
+
+  async function reverseGeocodeName(lat, lon) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=12`, { signal: controller.signal });
+      if (!res.ok) return '';
+      const data = await res.json();
+      const addr = data?.address || {};
+      const locality = addr.suburb || addr.town || addr.village || addr.city || addr.county || '';
+      const state = addr.state || '';
+      return [locality, state].filter(Boolean).join(', ');
+    } catch (err) {
+      console.warn('[Distance] Reverse geocode skipped:', err?.message || err);
+      return '';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function getNetworkFallbackPosition() {
+    return new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        reject,
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      );
+    });
+  }
+
+  function watchBestPosition() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation unsupported'));
+        return;
+      }
+      let bestPos = null;
+      let settled = false;
+      let watchId = null;
+      let refineTimer = null;
+
+      const cleanup = () => {
+        clearTimeout(hardTimer);
+        clearTimeout(refineTimer);
+        if (watchId !== null) {
+          navigator.geolocation.clearWatch(watchId);
+          watchId = null;
+        }
+      };
+
+      const finishWithBest = async (err) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (bestPos) {
+          resolve(bestPos);
+          return;
+        }
+        // If high-accuracy timed out or was unavailable (common on desktops), retry standard location once
+        if (!err || err.code !== 1) {
+          try {
+            const fallbackPos = await getNetworkFallbackPosition();
+            resolve(fallbackPos);
+            return;
+          } catch (fallbackErr) {
+            reject(fallbackErr);
+            return;
+          }
+        }
+        reject(err);
+      };
+
+      // Allow up to 10s for first GPS/network fix before falling back
+      const hardTimer = setTimeout(() => finishWithBest(null), 10000);
+
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
+            bestPos = pos;
+          }
+          // Accept immediately if accurate GPS/Wi-Fi fix arrives
+          if (pos.coords.accuracy <= 250) {
+            finishWithBest(null);
+            return;
+          }
+          // Otherwise give GPS 2.5s after first coarse fix to refine
+          if (!refineTimer) {
+            refineTimer = setTimeout(() => finishWithBest(null), 2500);
+          }
+        },
+        (err) => {
+          if (err && err.code === 1) {
+            // Permission denied immediately
+            finishWithBest(err);
+          } else if (!bestPos) {
+            // POSITION_UNAVAILABLE or TIMEOUT with no fix yet -> try standard fallback
+            finishWithBest(err);
+          }
+        },
+        { enableHighAccuracy: true, timeout: 9000, maximumAge: 0 }
+      );
+    });
+  }
+
+  async function renderAccurateRoute(originLat, originLng, opts = {}) {
+    if (!distanceResult || !distanceValue) return;
+    distanceResult.style.display = 'block';
+    distanceValue.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Calculating road distance...';
+
+    const [route, resolvedLabel] = await Promise.all([
+      resolveRoadDistance(originLat, originLng),
+      opts.originLabel ? Promise.resolve(opts.originLabel) : reverseGeocodeName(originLat, originLng)
+    ]);
+
+    const formattedDist = route.km < 1 ? `${Math.round(route.km * 1000)} m` : `${route.km.toFixed(1)} km`;
+    const timeText = route.mins ? ` (~${route.mins} min drive)` : '';
+    const routeType = route.isRoad ? 'by road' : 'straight-line';
+    const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${restaurantLat},${restaurantLng}`;
+    const placeStr = resolvedLabel ? escapeHtml(resolvedLabel) : `${originLat.toFixed(4)}, ${originLng.toFixed(4)}`;
+    const accText = typeof opts.accuracy === 'number'
+      ? ` (±${opts.accuracy >= 1000 ? (opts.accuracy / 1000).toFixed(1) + ' km' : Math.round(opts.accuracy) + ' m'})`
+      : '';
+    const sourcePrefix = opts.fromMapPin ? 'Pinned location' : 'From GPS';
+
+    distanceValue.innerHTML = `
+      ${formattedDist} ${routeType}${timeText} • <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" class="text-link">Start Directions</a>
+      <span class="distance-accuracy-note">${sourcePrefix}: ${placeStr}${accText}</span>
+      <div class="distance-fallback-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="reopenMapPickerBtn"><i class="fas fa-map-pin" aria-hidden="true"></i> Adjust Pin on Map</button>
+      </div>
+    `;
+  }
+
+  async function handleBrowserLocation(pos) {
+    if (!distanceResult || !distanceValue) return;
+    distanceResult.style.display = 'block';
+    const { latitude, longitude, accuracy } = pos.coords;
+
+    // Desktop / broadband IP geolocation reports coarse ISP nodes (e.g. ±50 km).
+    // Never show bogus IP-calculated km; instead offer 1-click Babra Map Pin Picker or Google Maps.
+    if (typeof accuracy === 'number' && accuracy > 2000) {
+      const resolvedLabel = await reverseGeocodeName(latitude, longitude);
+      const placeStr = resolvedLabel ? escapeHtml(resolvedLabel) : 'approximate IP city';
+      const accKm = (accuracy / 1000).toFixed(1);
+      const mapsLiveUrl = `https://www.google.com/maps/dir/?api=1&destination=${restaurantLat},${restaurantLng}`;
+      distanceValue.innerHTML = `
+        Device GPS unavailable (browser IP estimate: ${placeStr}, ±${accKm} km)
+        <span class="distance-accuracy-note">Pin your street/area on our Babra map to measure exact road distance, or open Google Maps:</span>
+        <div class="distance-fallback-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="openMapPickerBtn"><i class="fas fa-map-pin" aria-hidden="true"></i> Pin My Location on Map</button>
+          <a href="${mapsLiveUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm"><i class="fas fa-diamond-turn-right" aria-hidden="true"></i> Google Maps Live Route</a>
+        </div>
+      `;
+      return;
+    }
+
+    await renderAccurateRoute(latitude, longitude, { accuracy });
+  }
+
+  calcDistanceBtn?.addEventListener('click', async () => {
+    if (!navigator.geolocation) {
+      if (distanceResult && distanceValue) {
+        distanceResult.style.display = 'block';
+        distanceValue.innerHTML = `
+          Geolocation unavailable in this browser.
+          <div class="distance-fallback-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="openMapPickerBtn"><i class="fas fa-map-pin" aria-hidden="true"></i> Pin My Location on Map</button>
+          </div>
+        `;
+      }
+      return;
+    }
+
+    const originalHtml = '<i class="fas fa-location-crosshairs" aria-hidden="true"></i> Find Distance';
+    calcDistanceBtn.disabled = true;
+    calcDistanceBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Locating...';
+
+    try {
+      const pos = await watchBestPosition();
+      await handleBrowserLocation(pos);
+      calcDistanceBtn.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i> Located';
+    } catch (err) {
+      calcDistanceBtn.innerHTML = originalHtml;
+      if (distanceResult && distanceValue) {
+        distanceResult.style.display = 'block';
+        const mapsLiveUrl = `https://www.google.com/maps/dir/?api=1&destination=${restaurantLat},${restaurantLng}`;
+        let reason = 'Could not get GPS signal on this device.';
+        if (!window.isSecureContext) {
+          reason = 'Browser location requires HTTPS on network URLs.';
+        } else if (err && err.code === 1) {
+          reason = 'Location permission was blocked in browser site settings.';
+        } else if (err && err.code === 2) {
+          reason = 'Location service is unavailable on this browser/device.';
+        } else if (err && err.code === 3) {
+          reason = 'Location request timed out before GPS responded.';
+        }
+        distanceValue.innerHTML = `
+          ${reason}
+          <span class="distance-accuracy-note">Pin your location on the Babra map to measure exact road distance, or open Google Maps:</span>
+          <div class="distance-fallback-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="openMapPickerBtn"><i class="fas fa-map-pin" aria-hidden="true"></i> Pin My Location on Map</button>
+            <a href="${mapsLiveUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm"><i class="fas fa-diamond-turn-right" aria-hidden="true"></i> Google Maps Live Route</a>
+          </div>
+        `;
+      }
+    } finally {
+      calcDistanceBtn.disabled = false;
+    }
+  });
+
+  // Lazy-loaded Interactive Leaflet Map Pin Picker
+  const mapPickerModal = document.getElementById('mapPickerModal');
+  const mapPickerCanvas = document.getElementById('mapPickerCanvas');
+  const mapPickerStatus = document.getElementById('mapPickerStatus');
+  const confirmMapPinBtn = document.getElementById('confirmMapPinBtn');
+  const mapPickerSearchInput = document.getElementById('mapPickerSearchInput');
+  const mapPickerSearchBtn = document.getElementById('mapPickerSearchBtn');
+
+  let leafletMap = null;
+  let userPinMarker = null;
+  let selectedPinData = null;
+
+  function loadStylesheet(href) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`link[href="${href}"]`)) {
+        resolve();
+        return;
+      }
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.onload = resolve;
+      link.onerror = reject;
+      document.head.appendChild(link);
+    });
+  }
+
+  async function ensureLeafletLoaded() {
+    if (!window.L) {
+      await loadStylesheet('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+      await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
+    }
+  }
+
+  async function selectMapPin(lat, lng, customLabel = '') {
+    if (!leafletMap || !window.L) return;
+    if (userPinMarker) {
+      userPinMarker.setLatLng([lat, lng]);
+    } else {
+      userPinMarker = window.L.marker([lat, lng]).addTo(leafletMap);
+    }
+    userPinMarker.bindPopup('Your Selected Location').openPopup();
+
+    if (mapPickerStatus) {
+      mapPickerStatus.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Calculating exact road distance...';
+    }
+    if (confirmMapPinBtn) confirmMapPinBtn.style.display = 'none';
+
+    const [route, revName] = await Promise.all([
+      resolveRoadDistance(lat, lng),
+      customLabel ? Promise.resolve(customLabel) : reverseGeocodeName(lat, lng)
+    ]);
+
+    const formattedDist = route.km < 1 ? `${Math.round(route.km * 1000)} m` : `${route.km.toFixed(1)} km`;
+    const timeText = route.mins ? ` (~${route.mins} min drive)` : '';
+    const routeType = route.isRoad ? 'by road' : 'straight-line';
+    const label = revName || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+
+    selectedPinData = { lat, lng, label };
+    if (mapPickerStatus) {
+      mapPickerStatus.innerHTML = `<strong>${formattedDist} ${routeType}</strong>${timeText} from <em>${escapeHtml(label)}</em>`;
+    }
+    if (confirmMapPinBtn) {
+      confirmMapPinBtn.style.display = 'inline-flex';
+    }
+  }
+
+  async function openMapPicker() {
+    if (!mapPickerModal || !mapPickerCanvas) return;
+    mapPickerModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    if (mapPickerStatus && !selectedPinData) {
+      mapPickerStatus.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading Babra map...';
+    }
+
+    try {
+      await ensureLeafletLoaded();
+      if (!leafletMap) {
+        leafletMap = window.L.map('mapPickerCanvas').setView([restaurantLat, restaurantLng], 15);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(leafletMap);
+
+        const shopCircle = window.L.circleMarker([restaurantLat, restaurantLng], {
+          radius: 9,
+          color: '#162611',
+          fillColor: '#A67818',
+          fillOpacity: 0.95,
+          weight: 2.5
+        }).addTo(leafletMap);
+        shopCircle.bindPopup('<strong>UMA Kumbhaniya</strong><br/>SH31, Babra, Gujarat').openPopup();
+
+        leafletMap.on('click', (e) => {
+          selectMapPin(e.latlng.lat, e.latlng.lng);
+        });
+
+        if (mapPickerStatus) {
+          mapPickerStatus.innerHTML = 'Click or tap anywhere on the map to drop your pin and measure exact road distance to <strong>UMA Kumbhaniya</strong>.';
+        }
+      }
+      setTimeout(() => leafletMap?.invalidateSize(), 120);
+    } catch (err) {
+      console.warn('[Distance] Map picker failed to load:', err?.message || err);
+      if (mapPickerStatus) {
+        mapPickerStatus.textContent = 'Could not load map tiles. Please use Get Directions in Google Maps.';
+      }
+    }
+  }
+
+  async function searchMapArea() {
+    const q = (mapPickerSearchInput?.value || '').trim();
+    if (q.length < 2) return;
+    if (mapPickerSearchBtn) {
+      mapPickerSearchBtn.disabled = true;
+      mapPickerSearchBtn.textContent = '...';
+    }
+    try {
+      const fullQ = /gujarat|india/i.test(q) ? q : `${q}, Gujarat, India`;
+      // Viewbox prioritizes Saurashtra / Babra / Amreli / Rajkot area first
+      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&viewbox=70.5,22.5,72.1,21.1&bounded=0&limit=5&addressdetails=1&q=${encodeURIComponent(fullQ)}`;
+      const res = await fetchWithTimeout(url, {}, 7000);
+      if (!res.ok) throw new Error(`Map search HTTP ${res.status}`);
+      const places = await res.json();
+      if (!Array.isArray(places) || places.length === 0) {
+        showToast('Area not found. Click directly on the map instead.');
+        return;
+      }
+      const preferred = new Set(['city', 'town', 'village', 'hamlet', 'suburb', 'neighbourhood', 'road', 'bus_stop', 'amenity']);
+      const place = places.find(p => preferred.has(p.type) || preferred.has(p.addresstype)) || places[0];
+      const lat = parseFloat(place.lat);
+      const lng = parseFloat(place.lon);
+      if (!isNaN(lat) && !isNaN(lng) && leafletMap) {
+        leafletMap.setView([lat, lng], 15);
+        await selectMapPin(lat, lng, place.display_name.split(',').slice(0, 2).join(', '));
+      }
+    } catch (err) {
+      console.warn('[Distance] Map area search failed:', err?.message || err);
+      showToast('Search failed. Tap directly on the map to drop your pin.');
+    } finally {
+      if (mapPickerSearchBtn) {
+        mapPickerSearchBtn.disabled = false;
+        mapPickerSearchBtn.textContent = 'Find';
+      }
+    }
+  }
+
+  distanceValue?.addEventListener('click', (e) => {
+    if (e.target.closest('#openMapPickerBtn') || e.target.closest('#reopenMapPickerBtn')) {
+      openMapPicker();
+    }
+  });
+
+  confirmMapPinBtn?.addEventListener('click', async () => {
+    if (!selectedPinData) return;
+    mapPickerModal?.classList.remove('open');
+    document.body.style.overflow = '';
+    await renderAccurateRoute(selectedPinData.lat, selectedPinData.lng, {
+      originLabel: selectedPinData.label,
+      fromMapPin: true
+    });
+  });
+
+  mapPickerSearchBtn?.addEventListener('click', searchMapArea);
+  mapPickerSearchInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchMapArea();
+    }
+  });
+
+  document.getElementById('closeMapPickerModal')?.addEventListener('click', () => {
+    mapPickerModal?.classList.remove('open');
+    document.body.style.overflow = '';
+  });
+  mapPickerModal?.addEventListener('click', (e) => {
+    if (e.target === mapPickerModal) {
+      mapPickerModal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+
+
+
+  // ------------------------------------------------------------------------
+  // 11. Contact Form (EmailJS Preserved)
   // ------------------------------------------------------------------------
   const EMAILJS_SERVICE_ID = 'service_ln8kean';
   const EMAILJS_TEMPLATE_ID = 'template_kxdzbj4';
-  const nameEl = document.getElementById('name');
-  const phoneEl = document.getElementById('phone');
-  const messageEl = document.getElementById('message');
-  const formSuccess = document.getElementById('formSuccess');
-  const sendBtn = document.getElementById('sendMsgBtn');
   const contactForm = document.getElementById('contactForm');
+  const sendMsgBtn = document.getElementById('sendMsgBtn');
+  const formSuccess = document.getElementById('formSuccess');
 
-  if (contactForm) {
-    contactForm.addEventListener('submit', e => e.preventDefault());
+  function setFieldError(id, msg) {
+    const el = document.getElementById(id);
+    const err = document.getElementById(`${id}Error`);
+    el?.classList.add('error');
+    if (err) err.textContent = msg;
   }
 
-  if (sendBtn) {
-    sendBtn.addEventListener('click', async () => {
-      clearError('name');
-      clearError('phone');
-      clearError('message');
-
-      if (formSuccess) {
-        formSuccess.classList.remove('show');
-        formSuccess.removeAttribute('style');
-        formSuccess.innerHTML = '<i class="fas fa-check-circle"></i> Thank you! We\'ll get back to you soon.';
-      }
-
-      let valid = true;
-      if (!nameEl || !nameEl.value.trim() || nameEl.value.trim().length < 2) {
-        setError('name', 'Please enter your full name (min 2 characters)');
-        valid = false;
-      }
-
-      const phoneVal = phoneEl ? phoneEl.value.trim().replace(/[\s-]/g, '') : '';
-      const phoneRegex = /^(?:\+91|91)?[6789]\d{9}$/;
-      if (!phoneVal || !phoneRegex.test(phoneVal)) {
-        setError('phone', 'Please enter a valid 10-digit phone number');
-        valid = false;
-      }
-
-      if (!messageEl || !messageEl.value.trim() || messageEl.value.trim().length < 10) {
-        setError('message', 'Please write a message (min 10 characters)');
-        valid = false;
-      }
-
-      if (!valid) return;
-
-      sendBtn.disabled = true;
-      sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
-
-      const templateParams = {
-        from_name: nameEl.value.trim(),
-        from_phone: phoneEl.value.trim(),
-        message: messageEl.value.trim(),
-        to_name: 'UMA Kumbhaniya',
-      };
-
-      try {
-        if (window.emailjs) {
-          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams);
-        }
-        if (formSuccess) {
-          formSuccess.classList.add('show');
-        }
-        if (nameEl) nameEl.value = '';
-        if (phoneEl) phoneEl.value = '';
-        if (messageEl) messageEl.value = '';
-        UMAAnalytics.track('contact_click', { status: 'success' });
-        setTimeout(() => {
-          if (formSuccess) formSuccess.classList.remove('show');
-        }, 5000);
-      } catch (err) {
-        console.error('EmailJS error:', err);
-        if (formSuccess) {
-          formSuccess.style.background = 'rgba(239, 83, 80, 0.15)';
-          formSuccess.style.borderColor = '#EF5350';
-          formSuccess.style.color = '#FF8A80';
-          formSuccess.innerHTML = '<i class="fas fa-exclamation-circle"></i> Something went wrong. Please try again or call us directly.';
-          formSuccess.classList.add('show');
-          setTimeout(() => {
-            formSuccess.classList.remove('show');
-            formSuccess.removeAttribute('style');
-            formSuccess.innerHTML = '<i class="fas fa-check-circle"></i> Thank you! We\'ll get back to you soon.';
-          }, 6000);
-        }
-      } finally {
-        sendBtn.disabled = false;
-        sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
-      }
-    });
-  }
-
-  function setError(fieldId, msg) {
-    const el = document.getElementById(fieldId);
-    const errEl = document.getElementById(fieldId + 'Error');
-    if (el) el.classList.add('error');
-    if (errEl) errEl.textContent = msg;
-  }
-
-  function clearError(fieldId) {
-    const el = document.getElementById(fieldId);
-    const errEl = document.getElementById(fieldId + 'Error');
-    if (el) el.classList.remove('error');
-    if (errEl) errEl.textContent = '';
+  function clearFieldError(id) {
+    const el = document.getElementById(id);
+    const err = document.getElementById(`${id}Error`);
+    el?.classList.remove('error');
+    if (err) err.textContent = '';
   }
 
   ['name', 'phone', 'message'].forEach(id => {
-    const input = document.getElementById(id);
-    if (input) {
-      input.addEventListener('input', () => clearError(id));
+    document.getElementById(id)?.addEventListener('input', () => clearFieldError(id));
+  });
+
+  let lastContactSubmitAt = 0;
+
+  contactForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    ['name', 'phone', 'message'].forEach(clearFieldError);
+    formSuccess?.classList.remove('show');
+
+    const hpVal = (document.getElementById('contactHp')?.value || '').trim();
+    if (hpVal.length > 0) {
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastContactSubmitAt < 20000) {
+      showToast('Please wait a few seconds before sending another message.');
+      return;
+    }
+
+    const nameEl = document.getElementById('name');
+    const phoneEl = document.getElementById('phone');
+    const messageEl = document.getElementById('message');
+
+    const nameVal = (nameEl?.value || '').trim();
+    const phoneVal = (phoneEl?.value || '').trim().replace(/[\s-]/g, '');
+    const msgVal = (messageEl?.value || '').trim();
+
+    let valid = true;
+    if (nameVal.length < 2 || nameVal.length > 80) {
+      setFieldError('name', 'Please enter your full name (2–80 characters).');
+      valid = false;
+    }
+    if (!/^(?:\+91|91)?[6789]\d{9}$/.test(phoneVal)) {
+      setFieldError('phone', 'Please enter a valid 10-digit Indian mobile number.');
+      valid = false;
+    }
+    if (msgVal.length < 10 || msgVal.length > 1500) {
+      setFieldError('message', 'Please write a message (10–1500 characters).');
+      valid = false;
+    }
+    if (!valid) return;
+
+    const originalHtml = sendMsgBtn ? sendMsgBtn.innerHTML : '';
+    if (sendMsgBtn) {
+      sendMsgBtn.disabled = true;
+      sendMsgBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Sending...';
+    }
+
+    try {
+      if (!window.emailjs) throw new Error('Email service unavailable');
+      const sendTask = emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        from_name: nameVal,
+        from_phone: phoneEl.value.trim(),
+        message: msgVal,
+        to_name: 'UMA Kumbhaniya'
+      });
+      const timeoutTask = new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 12000));
+      await Promise.race([sendTask, timeoutTask]);
+      lastContactSubmitAt = Date.now();
+      formSuccess?.classList.add('show');
+      contactForm.reset();
+    } catch (err) {
+      console.warn('[Contact] EmailJS delivery failed:', err?.message || err);
+      showToast('Could not send message right now. Please call or WhatsApp +91 90991 28700.');
+    } finally {
+      if (sendMsgBtn) {
+        sendMsgBtn.disabled = false;
+        sendMsgBtn.innerHTML = originalHtml;
+      }
     }
   });
 
   // ------------------------------------------------------------------------
-  // Share Website Controller
+  // 12. Share Website Modal
   // ------------------------------------------------------------------------
   const shareModal = document.getElementById('shareModal');
-  const shareModalClose = document.getElementById('shareModalClose');
   const shareUrlInput = document.getElementById('shareUrlInput');
   const shareWhatsapp = document.getElementById('shareWhatsapp');
   const shareFacebook = document.getElementById('shareFacebook');
   const shareTwitter = document.getElementById('shareTwitter');
-  const shareCopyLink = document.getElementById('shareCopyLink');
-  const shareCopyInputBtn = document.getElementById('shareCopyInputBtn');
-  const shareCopyText = document.getElementById('shareCopyText');
 
   function openShareModal() {
     const siteUrl = window.location.href;
-    const shareText = encodeURIComponent('Check out UMA Kumbhaniya in Babra for authentic Gujarati Kumbhaniya & Bhajiya!');
-
+    const shareText = encodeURIComponent('Check out UMA Kumbhaniya in Babra for fresh Gujarati Kumbhaniya, Bhajiya, and Kothi Ice Cream!');
     if (navigator.share) {
       navigator.share({
-        title: 'UMA Kumbhaniya & Ice Cream',
-        text: 'Check out UMA Kumbhaniya in Babra for authentic Gujarati Kumbhaniya & Bhajiya!',
+        title: 'UMA Kumbhaniya — Babra',
+        text: 'Fresh Gujarati Kumbhaniya, Bhajiya & Kothi Ice Cream in Babra!',
         url: siteUrl
-      }).catch(() => {
-        // Fallback to modal if cancelled or unsupported
-        showShareModal(siteUrl, shareText);
-      });
+      }).catch(() => {});
       return;
     }
-
-    showShareModal(siteUrl, shareText);
-  }
-
-  function showShareModal(siteUrl, shareText) {
     if (shareUrlInput) shareUrlInput.value = siteUrl;
     if (shareWhatsapp) shareWhatsapp.href = `https://api.whatsapp.com/send?text=${shareText}%20${encodeURIComponent(siteUrl)}`;
     if (shareFacebook) shareFacebook.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(siteUrl)}`;
     if (shareTwitter) shareTwitter.href = `https://twitter.com/intent/tweet?url=${encodeURIComponent(siteUrl)}&text=${shareText}`;
-
-    if (shareModal) shareModal.classList.add('active');
-  }
-
-  function closeShareModal() {
-    if (shareModal) shareModal.classList.remove('active');
+    shareModal?.classList.add('open');
   }
 
   function copyWebsiteLink() {
-    const siteUrl = window.location.href;
-    navigator.clipboard.writeText(siteUrl).then(() => {
-      if (shareCopyText) {
-        const originalText = shareCopyText.innerText;
-        shareCopyText.innerText = currentLang === 'gu' ? 'લિંક કોપી થઈ!' : 'Copied!';
-        setTimeout(() => { shareCopyText.innerText = originalText; }, 2000);
-      }
-      showToast(currentLang === 'gu' ? 'વેબસાઇટ લિંક કોપી થઈ ગઈ!' : 'Website link copied to clipboard!');
+    navigator.clipboard?.writeText(window.location.href).then(() => {
+      showToast(currentLang === 'gu' ? 'વેબસાઇટ લિંક કોપી થઈ!' : 'Website link copied!');
     });
   }
 
-  document.querySelectorAll('#navShareBtn, #quickShareBtn, #drawerShareBtn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openShareModal();
-    });
+  document.querySelectorAll('#navShareBtn, #drawerShareBtn').forEach(btn => {
+    btn.addEventListener('click', openShareModal);
+  });
+  document.getElementById('shareModalClose')?.addEventListener('click', () => shareModal?.classList.remove('open'));
+  shareModal?.addEventListener('click', (e) => {
+    if (e.target === shareModal) shareModal.classList.remove('open');
+  });
+  document.getElementById('shareCopyLink')?.addEventListener('click', copyWebsiteLink);
+  document.getElementById('shareCopyInputBtn')?.addEventListener('click', copyWebsiteLink);
+
+  // ------------------------------------------------------------------------
+  // 13. TasteAI Concierge & Server-Side VIP Auth (No Frontend Secrets)
+  // ------------------------------------------------------------------------
+  const conciergeDrawer = document.getElementById('conciergeDrawer');
+  const conciergeChatBody = document.getElementById('conciergeChatBody');
+  const conciergeInput = document.getElementById('conciergeInput');
+  const conciergeTyping = document.getElementById('conciergeTypingIndicator');
+  const conciergeUnlockPanel = document.getElementById('conciergeUnlockPanel');
+  const unlockPasscodeInput = document.getElementById('unlockPasscodeInput');
+  const unlockErrorMsg = document.getElementById('unlockErrorMsg');
+  const conciergeModeToggle = document.getElementById('conciergeModeToggle');
+  const conciergeModeText = document.getElementById('conciergeModeText');
+  const conciergeModeIcon = document.getElementById('conciergeModeIcon');
+
+  const MAX_SMART_MSGS = 5;
+  const WINDOW_MS = 8 * 60 * 60 * 1000;
+  const chatHistory = [];
+  let currentMode = sessionStorage.getItem('uma_ai_mode') || 'smart';
+
+  function getVipToken() {
+    return localStorage.getItem('uma_vip_token') || '';
+  }
+
+  function isVipActive() {
+    return Boolean(getVipToken());
+  }
+
+  function getSmartTimestamps() {
+    try {
+      const list = JSON.parse(localStorage.getItem('uma_smart_timestamps_v4') || '[]');
+      const now = Date.now();
+      const valid = Array.isArray(list) ? list.filter(ts => (now - ts) < WINDOW_MS) : [];
+      localStorage.setItem('uma_smart_timestamps_v4', JSON.stringify(valid));
+      return valid;
+    } catch (err) {
+      console.warn('[TasteAI] Unable to read local rate history:', err?.message || err);
+      return [];
+    }
+  }
+
+  function recordSmartCall() {
+    const valid = getSmartTimestamps();
+    valid.push(Date.now());
+    localStorage.setItem('uma_smart_timestamps_v4', JSON.stringify(valid));
+  }
+
+  function updateModeUI() {
+    if (!conciergeModeToggle || !conciergeModeText) return;
+    if (isVipActive()) {
+      currentMode = 'smart';
+      conciergeModeToggle.className = 'concierge-mode-toggle mode-vip';
+      conciergeModeText.textContent = 'VIP';
+      if (conciergeModeIcon) conciergeModeIcon.className = 'fas fa-crown';
+      return;
+    }
+
+    const used = getSmartTimestamps().length;
+    if (used >= MAX_SMART_MSGS) {
+      currentMode = 'local';
+      conciergeModeToggle.className = 'concierge-mode-toggle';
+      conciergeModeText.textContent = 'Fast Mode';
+      if (conciergeModeIcon) conciergeModeIcon.className = 'fas fa-bolt';
+      return;
+    }
+
+    if (currentMode === 'smart') {
+      conciergeModeToggle.className = 'concierge-mode-toggle';
+      conciergeModeText.textContent = `Smart (${MAX_SMART_MSGS - used} left)`;
+      if (conciergeModeIcon) conciergeModeIcon.className = 'fas fa-sparkles';
+    } else {
+      conciergeModeToggle.className = 'concierge-mode-toggle';
+      conciergeModeText.textContent = 'Fast Mode';
+      if (conciergeModeIcon) conciergeModeIcon.className = 'fas fa-bolt';
+    }
+  }
+
+  // Validate existing stored VIP token on startup
+  if (isVipActive()) {
+    fetchWithTimeout('/api/ai/auth', {
+      headers: { Authorization: `Bearer ${getVipToken()}` }
+    }, 6000)
+      .then(r => (r.ok ? r.json() : null))
+      .then(status => {
+        if (status && !status.authenticated) {
+          localStorage.removeItem('uma_vip_token');
+          updateModeUI();
+        }
+      })
+      .catch((err) => {
+        console.warn('[TasteAI] Startup VIP check skipped:', err?.message || err);
+      });
+  }
+
+  updateModeUI();
+
+  conciergeModeToggle?.addEventListener('click', () => {
+    if (isVipActive()) return;
+    if (getSmartTimestamps().length >= MAX_SMART_MSGS) return;
+    currentMode = currentMode === 'smart' ? 'local' : 'smart';
+    sessionStorage.setItem('uma_ai_mode', currentMode);
+    updateModeUI();
   });
 
-  if (shareModalClose) shareModalClose.addEventListener('click', closeShareModal);
-  if (shareModal) {
-    shareModal.addEventListener('click', (e) => {
-      if (e.target === shareModal) closeShareModal();
-    });
+  function toggleConcierge(openState) {
+    if (!conciergeDrawer) return;
+    const shouldOpen = typeof openState === 'boolean' ? openState : !conciergeDrawer.classList.contains('open');
+    conciergeDrawer.classList.toggle('open', shouldOpen);
+    if (shouldOpen) {
+      setTimeout(() => conciergeInput?.focus(), 120);
+    } else {
+      conciergeDrawer.classList.remove('fullscreen');
+    }
   }
-  if (shareCopyLink) shareCopyLink.addEventListener('click', copyWebsiteLink);
-  if (shareCopyInputBtn) shareCopyInputBtn.addEventListener('click', copyWebsiteLink);
 
+  document.getElementById('conciergeToggleBtn')?.addEventListener('click', () => toggleConcierge());
+  document.getElementById('heroConciergeBtn')?.addEventListener('click', () => toggleConcierge(true));
+  document.getElementById('stickyConciergeBtn')?.addEventListener('click', () => toggleConcierge(true));
+  document.getElementById('conciergeCloseBtn')?.addEventListener('click', () => toggleConcierge(false));
+
+  document.getElementById('conciergeFullscreenBtn')?.addEventListener('click', () => {
+    const isFull = conciergeDrawer?.classList.toggle('fullscreen');
+    const icon = document.getElementById('conciergeFullscreenIcon');
+    if (icon) icon.className = isFull ? 'fas fa-compress' : 'fas fa-expand';
+  });
+
+  document.getElementById('conciergeUnlockBtn')?.addEventListener('click', () => {
+    if (!conciergeUnlockPanel) return;
+    const show = conciergeUnlockPanel.style.display === 'none';
+    conciergeUnlockPanel.style.display = show ? 'block' : 'none';
+    if (show) {
+      if (unlockErrorMsg) unlockErrorMsg.style.display = 'none';
+      unlockPasscodeInput?.focus();
+    }
+  });
+
+  document.getElementById('unlockPanelCloseBtn')?.addEventListener('click', () => {
+    if (conciergeUnlockPanel) conciergeUnlockPanel.style.display = 'none';
+  });
+
+  document.getElementById('unlockPasscodeForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const passcode = (unlockPasscodeInput?.value || '').trim();
+    if (!passcode) return;
+
+    try {
+      const res = await fetchWithTimeout('/api/ai/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode })
+      }, 8000);
+      const data = await res.json();
+      if (res.ok && data.token) {
+        localStorage.setItem('uma_vip_token', data.token);
+        if (conciergeUnlockPanel) conciergeUnlockPanel.style.display = 'none';
+        if (unlockPasscodeInput) unlockPasscodeInput.value = '';
+        updateModeUI();
+        appendChatMessage('VIP access verified on server. Unlimited Smart AI is active on this device.', false, 'restaurant_info');
+      } else {
+        if (unlockErrorMsg) {
+          unlockErrorMsg.textContent = data.error || 'Verification failed.';
+          unlockErrorMsg.style.display = 'block';
+        }
+      }
+    } catch (err) {
+      console.warn('[TasteAI] VIP unlock request failed:', err?.message || err);
+      if (unlockErrorMsg) {
+        unlockErrorMsg.textContent = 'Unable to reach verification server. Please check your connection and try again.';
+        unlockErrorMsg.style.display = 'block';
+      }
+    }
+  });
+
+  function formatSafeMarkdown(text) {
+    const escaped = escapeHtml(text || '');
+    return escaped
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--olive-primary);text-decoration:underline;">$1</a>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function appendChatMessage(text, isUser = false, sourceType = null) {
+    if (!conciergeChatBody) return;
+    const bubble = document.createElement('div');
+    bubble.className = `chat-bubble ${isUser ? 'user-bubble' : 'bot-bubble'}`;
+    let html = `<p>${formatSafeMarkdown(text)}</p>`;
+    if (!isUser && sourceType) {
+      const labels = {
+        menu: 'Verified Menu Data',
+        restaurant_info: 'Official Shop Info',
+        faq: 'Verified FAQ',
+        website: 'Website Info'
+      };
+      html += `<div class="chat-source-badge"><i class="fas fa-check-circle" aria-hidden="true"></i> ${labels[sourceType] || 'Verified Info'}</div>`;
+    }
+    bubble.innerHTML = html;
+    conciergeChatBody.appendChild(bubble);
+    conciergeChatBody.scrollTop = conciergeChatBody.scrollHeight;
+  }
+
+  function localClientFallback(query) {
+    const q = (query || '').toLowerCase().trim();
+    const matches = menuItems.filter(item => matchesMenuQuery(item, q));
+    if (matches.length > 0) {
+      const list = matches.slice(0, 6).map(i => {
+        const avail = i.available === false ? ' *(Currently Unavailable)*' : '';
+        return `• **${i.name}** (${i.english_name}): ${i.price_display}${avail}`;
+      }).join('\n');
+      return { answer: `Here is what I found in our official menu:\n\n${list}`, sourceType: 'menu' };
+    }
+    if (q.includes('hour') || q.includes('open') || q.includes('time')) {
+      return { answer: `We are open **${restaurant.opening_hours?.display_text || 'All Days: 04:00 PM – 11:45 PM'} IST** in Babra, Gujarat.`, sourceType: 'restaurant_info' };
+    }
+    if (q.includes('phone') || q.includes('call') || q.includes('contact') || q.includes('whatsapp')) {
+      return { answer: `Call or WhatsApp us at **${restaurantPhone}**.`, sourceType: 'restaurant_info' };
+    }
+    return {
+      answer: `I couldn't reach the server right now. You can browse the menu on this page or call/WhatsApp **${restaurantPhone}**.`,
+      sourceType: 'restaurant_info'
+    };
+  }
+
+  async function handleConciergeQuery(query) {
+    const q = query.trim();
+    if (!q) return;
+    appendChatMessage(q, true);
+    chatHistory.push({ role: 'user', content: q });
+    if (conciergeTyping) conciergeTyping.style.display = 'flex';
+
+    const vipToken = getVipToken();
+    const useSmart = Boolean(vipToken) || (currentMode === 'smart' && getSmartTimestamps().length < MAX_SMART_MSGS);
+    if (useSmart && !vipToken) {
+      recordSmartCall();
+      updateModeUI();
+    }
+
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (vipToken) headers.Authorization = `Bearer ${vipToken}`;
+
+      const res = await fetchWithTimeout('/api/ai/chat', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          message: q,
+          history: chatHistory.slice(-6),
+          mode: useSmart ? 'smart' : 'local'
+        })
+      }, 12000);
+
+      if (res.ok) {
+        const data = await res.json();
+        if (conciergeTyping) conciergeTyping.style.display = 'none';
+        const answer = data.answer || "I couldn't find that information on the website.";
+        appendChatMessage(answer, false, data.sourceType);
+        chatHistory.push({ role: 'bot', content: answer });
+        return;
+      }
+    } catch (err) {
+      console.warn('[TasteAI] Falling back to offline client engine:', err?.message || err);
+    }
+
+    if (conciergeTyping) conciergeTyping.style.display = 'none';
+    const fb = localClientFallback(q);
+    appendChatMessage(fb.answer, false, fb.sourceType);
+    chatHistory.push({ role: 'bot', content: fb.answer });
+  }
+
+  document.getElementById('conciergeForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (conciergeInput && conciergeInput.value.trim()) {
+      const val = conciergeInput.value.trim();
+      conciergeInput.value = '';
+      handleConciergeQuery(val);
+    }
+  });
+
+  conciergeChatBody?.addEventListener('click', (e) => {
+    const chip = e.target.closest('.prompt-chip');
+    if (chip) {
+      const q = chip.getAttribute('data-query');
+      if (q) handleConciergeQuery(q);
+    }
+  });
+
+  document.getElementById('conciergeClearBtn')?.addEventListener('click', () => {
+    chatHistory.length = 0;
+    if (conciergeChatBody) {
+      conciergeChatBody.innerHTML = `
+        <div class="chat-bubble bot-bubble">
+          <p>🙏 Welcome to <strong>UMA Kumbhaniya</strong>! Ask me about our Gujarati Kumbhaniya &amp; Bhajiya, Red &amp; Green chutney, Shraddha Kothi Icecream flavors &amp; pack prices, drinks, or opening hours.</p>
+        </div>
+        <div class="concierge-quick-prompts" id="conciergeQuickPrompts">
+          <button type="button" class="prompt-chip" data-query="What bhajiya do you serve?">🌶 Kumbhaniya &amp; Bhajiya</button>
+          <button type="button" class="prompt-chip" data-query="What ice cream flavors and sizes are available?">🍦 Kothi Ice Cream</button>
+          <button type="button" class="prompt-chip" data-query="What items are ₹50 or under?">💰 Items ₹50 or under</button>
+          <button type="button" class="prompt-chip" data-query="What are your opening hours?">🕐 Opening hours</button>
+          <button type="button" class="prompt-chip" data-query="Where is the shop located?">📍 Location</button>
+        </div>`;
+    }
+  });
+
+  // Global Escape key closes open modals/drawers
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    setDrawerOpen(false);
+    setCartOpen(false);
+    dishDetailModal?.classList.remove('open');
+    menuModal?.classList.remove('open');
+    shareModal?.classList.remove('open');
+    closeLightbox();
+    toggleConcierge(false);
+  });
 });
