@@ -1,19 +1,17 @@
 /**
  * UMA Kumbhaniya — Server-Side Fact Verifier & Guardrails
- * Validates critical facts (prices, phone, hours, addresses, dish names)
- * against official database truth.
+ * Validates critical facts (phone, opening hours, dish references)
+ * against data/restaurant_db.json.
  */
 
 const { getDB } = require('./tools');
 
-/**
- * Validates critical facts in the model's generated answer.
- * If any hallucinated price or wrong phone number is detected, corrects it.
- */
-function verifyAndGroundResponse(answerText, toolCallsData = [], userQuery = '') {
+function verifyAndGroundResponse(answerText, toolCallsData = []) {
   const db = getDB();
+  const restaurant = db.restaurant || {};
+  const officialPhone = restaurant.phone || '+91 90991 28700';
+  const officialHours = restaurant.opening_hours?.display_text || 'All Days: 04:00 PM – 11:45 PM';
   let verifiedText = answerText || '';
-  let supported = true;
   let sourceType = 'website';
   let sourceIds = [];
 
@@ -31,7 +29,6 @@ function verifyAndGroundResponse(answerText, toolCallsData = [], userQuery = '')
     };
   }
 
-  // Determine Source Type based on tools called
   if (toolCallsData && toolCallsData.length > 0) {
     const primaryTool = toolCallsData[0].name;
     if (primaryTool === 'search_menu' || primaryTool === 'get_menu_item') {
@@ -41,9 +38,9 @@ function verifyAndGroundResponse(answerText, toolCallsData = [], userQuery = '')
       } else if (toolCallsData[0].output && toolCallsData[0].output.item) {
         sourceIds = [toolCallsData[0].output.item.id];
       }
-    } else if (primaryTool === 'get_opening_hours' || primaryTool === 'get_contact_info' || primaryTool === 'get_restaurant_info') {
+    } else if (['get_opening_hours', 'get_contact_info', 'get_restaurant_info'].includes(primaryTool)) {
       sourceType = 'restaurant_info';
-      sourceIds = ['uma_kumbhaniya'];
+      sourceIds = [restaurant.id || 'uma_kumbhaniya'];
     } else if (primaryTool === 'search_faq') {
       sourceType = 'faq';
       if (toolCallsData[0].output && toolCallsData[0].output.faqs) {
@@ -52,29 +49,27 @@ function verifyAndGroundResponse(answerText, toolCallsData = [], userQuery = '')
     }
   }
 
-  // 1. Phone number integrity check
+  // Phone number integrity check
   const phonePattern = /(?:\+91[\s-]?)?[6789]\d{9}/g;
   const foundPhones = verifiedText.match(phonePattern);
   if (foundPhones) {
     foundPhones.forEach(phone => {
       const clean = phone.replace(/[\s-]/g, '');
       if (clean !== '+919099128700' && clean !== '9099128700') {
-        // Correct hallucinated phone number
-        verifiedText = verifiedText.replace(phone, '+91 90991 28700');
+        verifiedText = verifiedText.replace(phone, officialPhone);
       }
     });
   }
 
-  // 2. Opening hours integrity check
+  // Opening hours integrity check
   const wrongHoursRegex = /\b(?:10:00|11:00|12:00|13:00|14:00|15:00|9:00|8:00|7:00|6:00)\s*(?:AM|am)\b/g;
   if (wrongHoursRegex.test(verifiedText) && !verifiedText.includes('04:00 PM')) {
-    verifiedText += `\n\n*(Verified Hours: All Days from 04:00 PM to 11:45 PM IST in Babra, Gujarat)*`;
+    verifiedText += `\n\n*(Verified Hours: ${officialHours} IST in ${restaurant.address || 'Babra, Gujarat'})*`;
   }
 
-  // 3. Price integrity verification for mentioned items
-  db.menu.forEach(item => {
-    const itemMentioned = verifiedText.includes(item.name) || verifiedText.includes(item.english_name);
-    if (itemMentioned) {
+  // Track mentioned menu items
+  (db.menu || []).forEach(item => {
+    if (verifiedText.includes(item.name) || verifiedText.includes(item.english_name)) {
       if (!sourceIds.includes(item.id)) {
         sourceIds.push(item.id);
       }
@@ -84,8 +79,8 @@ function verifyAndGroundResponse(answerText, toolCallsData = [], userQuery = '')
   return {
     answer: verifiedText.trim(),
     supported: true,
-    sourceType: sourceType,
-    sourceIds: sourceIds
+    sourceType,
+    sourceIds
   };
 }
 
