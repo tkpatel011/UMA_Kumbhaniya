@@ -2,23 +2,39 @@
   "restaurant": {
     "id": "uma_kumbhaniya",
     "name": "UMA Kumbhaniya",
+    "gujarati_name": "ઉમા કુંભણીયા",
+    "full_brand": "UMA Kumbhaniya & Kothi Ice Cream",
+    "gujarati_full_brand": "ઉમા કુંભણીયા & કોઠી આઈસ્ક્રીમ",
     "tagline": "Where Every Bite Tells a Story of Tradition & Love",
-    "cuisine": "Authentic Gujarati Kumbhaniya, Bhajiya & Artisanal Ice Creams",
+    "gujarati_tagline": "જ્યાં દરેક બાઈટમાં સૌરાષ્ટ્રની પરંપરા અને પ્રેમનો અસલી સ્વાદ છે",
+    "cuisine": "Authentic Gujarati Kumbhaniya, Bhajiya, Cold Drinks & Shraddha Kothi Icecream",
+    "chutneys": [
+      "Red Chutney",
+      "Green Chutney"
+    ],
+    "ice_cream_provider": "Shraddha Kothi Icecream",
     "address": "Babra, Gujarat, India",
     "city": "Babra",
     "state": "Gujarat",
     "country": "India",
     "postal_code": "365421",
     "phone": "+91 90991 28700",
+    "whatsapp_number": "919099128700",
+    "website_url": "https://umakumbhaniya.netlify.app/",
     "coordinates": {
-      "latitude": 21.842125,
-      "longitude": 71.296094
+      "latitude": 21.8421255,
+      "longitude": 71.2986685
     },
-    "maps_url": "https://share.google/b7FRXB55yZA1rSwgN",
-    "review_url": "https://g.page/r/CT8JC6cxt922EBM/review",
+    "maps_url": "https://www.google.com/maps/place/UMA+KUMBHANIYA+%26+ICE+CREAM/@21.8421255,71.2960936,17z/data=!3m1!4b1!4m6!3m5!1s0x39588de116bab375:0xb6ddb731a70b093f!8m2!3d21.8421255!4d71.2986685!16s%2Fg%2F11sk5rn5jy?entry=ttu",
+    "maps_short_url": "https://share.google/b7FRXB55yZA1rSwgN",
+    "review_url": "https://www.google.com/maps/place//@21.8421255,71.2986685,17z/data=!3m1!4b1!4m3!3m2!1s0x39588de116bab375:0xb6ddb731a70b093f!12e1?entry=ttu",
+    "social": {
+      "facebook": "https://www.facebook.com/share/1H9vQ5yid8/",
+      "instagram": "https://www.instagram.com/uma_kumbhaniya/"
+    },
     "rating": 4.5,
     "max_rating": 5.0,
-    "rating_source": "Google Verified Reviews",
+    "rating_source": "Google Business Profile",
     "opening_hours": {
       "days": "All Days (Monday – Sunday)",
       "open_time_ist": "16:00",
@@ -27,57 +43,104 @@
       "note": "Fresh evening batches prepared daily."
     },
     "policies": {
-      "reservations": "No reservations required. Walk-ins and phone takeaways welcome.",
-      "delivery": "Direct phone takeaway orders available via +91 90991 28700.",
+      "reservations": "No reservations required. Walk-ins and phone or WhatsApp takeaway inquiries welcome.",
+      "delivery": "Takeaway orders available via phone (+91 90991 28700) or WhatsApp inquiry (confirmed directly by the shop).",
       "taxes": "All listed menu prices are inclusive of applicable taxes.",
-      "quality": "100% vegetarian, pure ingredients, locally sourced produce, fresh daily."
+      "quality": "100% pure vegetarian snacks prepared fresh daily with Red and Green chutney; ice creams supplied by Shraddha Kothi Icecream."
     }
   },
+  "categories": [
+    {
+      "key": "bhajiya",
+      "label_en": "Kumbhaniya & Bhajiya",
+      "label_gu": "ભજીયા"
+    },
+    {
+      "key": "ice-cream",
+      "label_en": "Kothi Ice Cream & Candies",
+      "label_gu": "આઈસ્ક્રીમ & કેન્ડી"
+    },
+    {
+      "key": "drinks",
+      "label_en": "Cold Drinks & Chaas",
+      "label_gu": "કોલ્ડ્રિંક્સ"
+    }
+  ],
   "menu": [
     {
       "id": "dish_1",
-      "name": "કુંભણીયા",
-      "english_name": "Kumbhaniya",
+      "name": "કુંભણીયા ભજીયા",
+      "english_name": "Kumbhaniya Bhajiya",
       "category": "ભજીયા",
       "category_key": "bhajiya",
       "price": 50,
       "price_display": "₹50",
       "portion": "100 gm",
-      "description": "Signature Gujarati Specialty - Crispy, aromatic traditional Kumbhaniya served hot and fresh with signature green chutney and spices.",
+      "variants": [
+        {
+          "label": "100 gm",
+          "price": 50
+        }
+      ],
+      "description": "Signature Gujarati Kumbhaniya Bhajiya fried hot and crispy to order, served with authentic Red chutney and Green chutney.",
       "image": "assets/menu/kumbhaniya.jpg",
+      "webp": "assets/menu/webp/kumbhaniya.webp",
       "vegetarian": true,
       "spicy": true,
-      "popular": true
+      "popular": true,
+      "signature": true,
+      "available": true,
+      "keywords": "kumbhaniya kumbhania kumbhadiya bhajiya pakora crispy snack babra gujarati red chutney green chutney કુંભણીયા ભજીયા"
     },
     {
       "id": "dish_2",
-      "name": "પટ્ટી મરચા",
-      "english_name": "Patti Marcha",
+      "name": "પટ્ટી મરચા ભજીયા",
+      "english_name": "Patti Marcha Bhajiya",
       "category": "ભજીયા",
       "category_key": "bhajiya",
       "price": 50,
       "price_display": "₹50",
       "portion": "100 gm",
-      "description": "Traditional Bhajiya - Sliced green chili fritters coated in spiced chickpea batter.",
+      "variants": [
+        {
+          "label": "100 gm",
+          "price": 50
+        }
+      ],
+      "description": "Sliced green chili fritters coated in spiced chickpea batter, served hot with Red chutney and Green chutney.",
       "image": "assets/menu/patti_marcha.jpg",
+      "webp": "assets/menu/webp/patti_marcha.webp",
       "vegetarian": true,
       "spicy": true,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "patti marcha pati marcha patti mirchi chili pepper green chili bhajiya પટ્ટી મરચા"
     },
     {
       "id": "dish_3",
-      "name": "ભરેલા મરચા",
-      "english_name": "Bharela Marcha",
+      "name": "ભરેલા મરચા ભજીયા",
+      "english_name": "Bharela Marcha Bhajiya",
       "category": "ભજીયા",
       "category_key": "bhajiya",
       "price": 50,
       "price_display": "₹50",
       "portion": "100 gm",
-      "description": "Stuffed Chili Fry - Large chilies stuffed with rich spiced mixture and fried golden.",
+      "variants": [
+        {
+          "label": "100 gm",
+          "price": 50
+        }
+      ],
+      "description": "Large green chilies stuffed with a flavorful spiced filling and fried golden, served with Red and Green chutney.",
       "image": "assets/menu/bharela_marcha.jpg",
+      "webp": "assets/menu/webp/bharela_marcha.webp",
       "vegetarian": true,
       "spicy": true,
-      "popular": true
+      "popular": true,
+      "signature": false,
+      "available": true,
+      "keywords": "bharela marcha bharva mirchi stuffed chili pepper fried bhajiya ભરેલા મરચા"
     },
     {
       "id": "dish_4",
@@ -88,83 +151,170 @@
       "price": 50,
       "price_display": "₹50",
       "portion": "100 gm",
-      "description": "Fresh Fenugreek Bhajiya - Soft and fluffy fritters made with aromatic fresh fenugreek leaves.",
+      "variants": [
+        {
+          "label": "100 gm",
+          "price": 50
+        }
+      ],
+      "description": "Soft, fluffy fritters prepared with aromatic fresh fenugreek leaves and spices, served with Red and Green chutney.",
       "image": "assets/menu/methi_bhajiya.jpg",
+      "webp": "assets/menu/webp/methi_bhajiya.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": true,
+      "available": true,
+      "keywords": "methi bhajiya methina bhajiya methi gota fenugreek fritters pakora મેથીના ભજીયા ગોટા"
     },
     {
       "id": "dish_5",
-      "name": "બટેટા પતરી",
-      "english_name": "Bateta Patari",
+      "name": "બટેટા પુરી ભજીયા",
+      "english_name": "Bateta Puri Bhajiya",
       "category": "ભજીયા",
       "category_key": "bhajiya",
       "price": 50,
       "price_display": "₹50",
       "portion": "100 gm",
-      "description": "Crispy Potato Wafers / Bateta Patari - Thinly sliced seasoned potato crisps fried golden.",
+      "variants": [
+        {
+          "label": "100 gm",
+          "price": 50
+        }
+      ],
+      "description": "Crispy batter-fried potato slices (Bateta Puri / Patari) fried golden and served with Red and Green chutney.",
       "image": "assets/menu/bateta_patari.jpg",
+      "webp": "assets/menu/webp/bateta_patari.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "bateta puri bateta patari bateta patri bataka potato slices aloo bhajiya બટેટા પુરી બટેટા પતરી"
     },
     {
       "id": "dish_6",
-      "name": "ફ્રેન્ચ ફ્રાય",
-      "english_name": "French Fries",
+      "name": "ફ્રેન્ચ ફ્રાય (ચિપ્સ)",
+      "english_name": "French Fries (Chips)",
       "category": "ભજીયા",
       "category_key": "bhajiya",
       "price": 50,
       "price_display": "₹50",
       "portion": "100 gm",
-      "description": "Golden French Fries - Crispy salted potato finger fries.",
+      "variants": [
+        {
+          "label": "100 gm",
+          "price": 50
+        }
+      ],
+      "description": "Crispy golden salted potato fries freshly fried to order.",
       "image": "assets/menu/french_fries.jpg",
+      "webp": "assets/menu/webp/french_fries.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "french fries chips finger chips potato fries aloo fry ફ્રેન્ચ ફ્રાય ચિપ્સ"
+    },
+    {
+      "id": "dish_28",
+      "name": "રીંગ ભજીયા",
+      "english_name": "Ring Bhajiya",
+      "category": "ભજીયા",
+      "category_key": "bhajiya",
+      "price": 50,
+      "price_display": "₹50",
+      "portion": "100 gm",
+      "variants": [
+        {
+          "label": "100 gm",
+          "price": 50
+        }
+      ],
+      "description": "Crispy ring-shaped Gujarati bhajiya fried fresh and served hot with Red and Green chutney.",
+      "image": "assets/menu/ring_bhajiya.jpg",
+      "webp": "assets/menu/webp/ring_bhajiya.webp",
+      "vegetarian": true,
+      "spicy": false,
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "ring bhajiya ring pakora onion ring bhajiya crispy snack રીંગ ભજીયા"
     },
     {
       "id": "dish_7",
       "name": "સ્પે. ગોટાળો",
-      "english_name": "Special Gotalo",
+      "english_name": "Special Gotalo Ice Cream",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 30,
-      "price_display": "₹30 (scoop) / ₹290 (1 kg)",
-      "portion": "scoop / 1 kg",
-      "description": "House Specialty Scoop - Signature mixed ice cream delicacy with rich nutty textures.",
+      "price_display": "₹30 (Cup) | ₹80 (250g) | ₹150 (500g) | ₹290 (1kg)",
+      "portion": "Cup / 250 gm / 500 gm / 1 kg",
+      "variants": [
+        {
+          "label": "Cup",
+          "price": 30
+        },
+        {
+          "label": "250 gm",
+          "price": 80
+        },
+        {
+          "label": "500 gm",
+          "price": 150
+        },
+        {
+          "label": "1 kg",
+          "price": 290
+        }
+      ],
+      "description": "Popular Kothi ice cream supplied by Shraddha Kothi Icecream — rich blended dry-fruit delicacy available in cups and family packs.",
+      "image": "assets/menu/gotalo_icecream.jpg",
+      "webp": "assets/menu/webp/gotalo_icecream.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
-    },
-    {
-      "id": "dish_8",
-      "name": "સ્પે. મલાઈ",
-      "english_name": "Special Malai",
-      "category": "Ice Cream",
-      "category_key": "ice-cream",
-      "price": 30,
-      "price_display": "₹30 (scoop) / ₹290 (1 kg)",
-      "portion": "scoop / 1 kg",
-      "description": "Rich Creamy Malai - Pure fresh milk cream ice cream with authentic traditional richness.",
-      "vegetarian": true,
-      "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": true,
+      "available": true,
+      "keywords": "special gotalo spe gotalo gotalo ice cream kothi shraddha dryfruit cup 250gm 500gm 1kg સ્પે ગોટાળો"
     },
     {
       "id": "dish_9",
       "name": "માવા બદામ",
-      "english_name": "Mawa Badam",
+      "english_name": "Mawa Badam Ice Cream",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 30,
-      "price_display": "₹30 (scoop) / ₹290 (1 kg)",
-      "portion": "scoop / 1 kg",
-      "description": "Mawa Almond Flavor - Condensed milk fudge blended with sliced California almonds.",
+      "price_display": "₹30 (Cup) | ₹80 (250g) | ₹150 (500g) | ₹290 (1kg)",
+      "portion": "Cup / 250 gm / 500 gm / 1 kg",
+      "variants": [
+        {
+          "label": "Cup",
+          "price": 30
+        },
+        {
+          "label": "250 gm",
+          "price": 80
+        },
+        {
+          "label": "500 gm",
+          "price": 150
+        },
+        {
+          "label": "1 kg",
+          "price": 290
+        }
+      ],
+      "description": "Traditional mawa ice cream folded with almonds, supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/mawa_badam.jpg",
+      "webp": "assets/menu/webp/mawa_badam.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "mawa badam mava badam almond kothi ice cream માવા બદામ"
     },
     {
       "id": "dish_10",
@@ -173,40 +323,109 @@
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 35,
-      "price_display": "₹35 (scoop) / ₹350 (1 kg)",
-      "portion": "scoop / 1 kg",
-      "description": "Tropical Pineapple Scoop - Fruity refreshing pineapple essence churned in pure cream.",
+      "price_display": "₹35 (Cup) | ₹90 (250g) | ₹180 (500g) | ₹350 (1kg)",
+      "portion": "Cup / 250 gm / 500 gm / 1 kg",
+      "variants": [
+        {
+          "label": "Cup",
+          "price": 35
+        },
+        {
+          "label": "250 gm",
+          "price": 90
+        },
+        {
+          "label": "500 gm",
+          "price": 180
+        },
+        {
+          "label": "1 kg",
+          "price": 350
+        }
+      ],
+      "description": "Refreshing tropical pineapple Kothi ice cream supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/pineapple.jpg",
+      "webp": "assets/menu/webp/pineapple.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "pineapple painepal ananas fruit ice cream પાઈનેપલ"
     },
     {
       "id": "dish_11",
       "name": "અમેરિકન ડ્રાયફ્રુટ",
-      "english_name": "American Dryfruit",
+      "english_name": "American Dryfruit Ice Cream",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 35,
-      "price_display": "₹35 (scoop) / ₹350 (1 kg)",
-      "portion": "scoop / 1 kg",
-      "description": "American Dryfruit Delight - Loaded with cashews, almonds, and dried fruit jewels.",
+      "price_display": "₹35 (Cup) | ₹90 (250g) | ₹180 (500g) | ₹350 (1kg)",
+      "portion": "Cup / 250 gm / 500 gm / 1 kg",
+      "variants": [
+        {
+          "label": "Cup",
+          "price": 35
+        },
+        {
+          "label": "250 gm",
+          "price": 90
+        },
+        {
+          "label": "500 gm",
+          "price": 180
+        },
+        {
+          "label": "1 kg",
+          "price": 350
+        }
+      ],
+      "description": "Creamy Kothi ice cream packed with cashews, almonds, and dry fruits, supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/american_dryfruit.jpg",
+      "webp": "assets/menu/webp/american_dryfruit.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": false,
+      "available": true,
+      "keywords": "american dryfruit dry fruit kaju badam pista ice cream અમેરિકન ડ્રાયફ્રુટ"
     },
     {
       "id": "dish_12",
-      "name": "ઉમા સ્પેશ્યલ",
-      "english_name": "Grand Uma Special",
+      "name": "ઉમા સ્પેશિયલ",
+      "english_name": "UMA Special Ice Cream",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 40,
-      "price_display": "₹40 (scoop) / ₹400 (1 kg)",
-      "portion": "scoop / 1 kg",
-      "description": "Grand Uma Special - The premium crown jewel ice cream made with secret house mawa & dry fruits.",
+      "price_display": "₹40 (Cup) | ₹100 (250g) | ₹200 (500g) | ₹400 (1kg)",
+      "portion": "Cup / 250 gm / 500 gm / 1 kg",
+      "variants": [
+        {
+          "label": "Cup",
+          "price": 40
+        },
+        {
+          "label": "250 gm",
+          "price": 100
+        },
+        {
+          "label": "500 gm",
+          "price": 200
+        },
+        {
+          "label": "1 kg",
+          "price": 400
+        }
+      ],
+      "description": "Signature house-special rich dry-fruit & mawa Kothi ice cream supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/uma_special.jpg",
+      "webp": "assets/menu/webp/uma_special.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": true,
+      "available": true,
+      "keywords": "uma special deluxe royal dryfruit kothi ice cream ઉમા સ્પેશિયલ ઉમા સ્પેશ્યલ"
     },
     {
       "id": "dish_13",
@@ -214,97 +433,223 @@
       "english_name": "Chocolate Ice Cream",
       "category": "Ice Cream",
       "category_key": "ice-cream",
-      "price": 30,
-      "price_display": "₹30 (scoop) / ₹300 (1 kg)",
-      "portion": "scoop / 1 kg",
-      "description": "Rich Chocolate Scoop - Silky cocoa and dairy blend.",
+      "price": 35,
+      "price_display": "₹35 (Cup) | ₹90 (250g) | ₹180 (500g) | ₹290 (1kg)",
+      "portion": "Cup / 250 gm / 500 gm / 1 kg",
+      "variants": [
+        {
+          "label": "Cup",
+          "price": 35
+        },
+        {
+          "label": "250 gm",
+          "price": 90
+        },
+        {
+          "label": "500 gm",
+          "price": 180
+        },
+        {
+          "label": "1 kg",
+          "price": 290
+        }
+      ],
+      "description": "Smooth, rich cocoa Kothi ice cream supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/chocolate.jpg",
+      "webp": "assets/menu/webp/chocolate.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "chocolate choco cocoa ice cream ચોકલેટ"
     },
     {
       "id": "dish_14",
       "name": "સીતાફળ",
-      "english_name": "Sitafal (Custard Apple)",
+      "english_name": "Sitafal (Custard Apple) Ice Cream",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 40,
-      "price_display": "₹40 (scoop) / ₹400 (1 kg)",
-      "portion": "scoop / 1 kg",
-      "description": "Custard Apple Scoop - Seasonal custard apple pulp infused into velvety ice cream.",
+      "price_display": "₹40 (Cup) | ₹100 (250g) | ₹200 (500g) | ₹400 (1kg)",
+      "portion": "Cup / 250 gm / 500 gm / 1 kg",
+      "variants": [
+        {
+          "label": "Cup",
+          "price": 40
+        },
+        {
+          "label": "250 gm",
+          "price": 100
+        },
+        {
+          "label": "500 gm",
+          "price": 200
+        },
+        {
+          "label": "1 kg",
+          "price": 400
+        }
+      ],
+      "description": "Velvety custard apple Kothi ice cream supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/sitafal.jpg",
+      "webp": "assets/menu/webp/sitafal.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": false,
+      "available": true,
+      "keywords": "sitafal sitaphal custard apple fruit ice cream સીતાફળ"
     },
     {
       "id": "dish_15",
-      "name": "માવા મલાઈ",
+      "name": "માવા મલાઈ (કેન્ડી)",
       "english_name": "Mawa Malai Candy",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 25,
       "price_display": "₹25",
-      "portion": "candy stick",
-      "description": "Stick Candy - Traditional mawa and malai kulfi-style frozen bar on a stick.",
+      "portion": "Candy Stick",
+      "variants": [
+        {
+          "label": "Candy Stick",
+          "price": 25
+        }
+      ],
+      "description": "Traditional mawa & malai stick candy supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/mawa_malai_candy.jpg",
+      "webp": "assets/menu/webp/mawa_malai_candy.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": false,
+      "available": true,
+      "keywords": "mawa malai candy mava malai kulfi stick માવા મલાઈ કેન્ડી"
     },
     {
       "id": "dish_16",
-      "name": "માવા ટોપરા",
+      "name": "માવા ટોપરા (કેન્ડી)",
       "english_name": "Mawa Topra Candy",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 30,
       "price_display": "₹30",
-      "portion": "candy stick",
-      "description": "Coconut Mawa Candy - Desiccated grated coconut folded into dense mawa.",
+      "portion": "Candy Stick",
+      "variants": [
+        {
+          "label": "Candy Stick",
+          "price": 30
+        }
+      ],
+      "description": "Rich mawa and grated coconut stick candy supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/mawa_topra_candy.jpg",
+      "webp": "assets/menu/webp/mawa_topra_candy.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "mawa topra candy mava copra kopra coconut kulfi stick માવા ટોપરા કેન્ડી"
     },
     {
       "id": "dish_17",
-      "name": "જાંબુ",
+      "name": "જાંબુ (કેન્ડી)",
       "english_name": "Jamun Candy",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 35,
       "price_display": "₹35",
-      "portion": "candy stick",
-      "description": "Jamun Candy - Natural black plum fruit candy bar.",
+      "portion": "Candy Stick",
+      "variants": [
+        {
+          "label": "Candy Stick",
+          "price": 35
+        }
+      ],
+      "description": "Tangy-sweet black plum (Jamun) fruit candy stick supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/jambu_candy.jpg",
+      "webp": "assets/menu/webp/jambu_candy.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "jambu jamun candy black plum fruit stick જાંબુ કેન્ડી"
     },
     {
       "id": "dish_18",
-      "name": "ઓરીયો",
+      "name": "ઓરીયો (કેન્ડી)",
       "english_name": "Oreo Candy",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 30,
       "price_display": "₹30",
-      "portion": "candy stick",
-      "description": "Oreo Biscuit Candy - Crunchy chocolate sandwich cookies blended in frozen dairy.",
+      "portion": "Candy Stick",
+      "variants": [
+        {
+          "label": "Candy Stick",
+          "price": 30
+        }
+      ],
+      "description": "Cookies & cream Oreo stick candy supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/oreo_candy.jpg",
+      "webp": "assets/menu/webp/oreo_candy.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": false,
+      "available": true,
+      "keywords": "oreo candy biscuit cookies stick ઓરીયો કેન્ડી"
+    },
+    {
+      "id": "dish_29",
+      "name": "ચીકુ (કેન્ડી)",
+      "english_name": "Chikoo Candy",
+      "category": "Ice Cream",
+      "category_key": "ice-cream",
+      "price": 30,
+      "price_display": "₹30",
+      "portion": "Candy Stick",
+      "variants": [
+        {
+          "label": "Candy Stick",
+          "price": 30
+        }
+      ],
+      "description": "Natural chikoo (sapodilla) fruit stick candy supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/chikoo_candy.jpg",
+      "webp": "assets/menu/webp/chikoo_candy.webp",
+      "vegetarian": true,
+      "spicy": false,
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "chikoo chiku sapota sapodilla candy fruit stick ચીકુ કેન્ડી"
     },
     {
       "id": "dish_19",
-      "name": "સ્ટ્રોબેરી",
+      "name": "સ્ટ્રોબેરી (કેન્ડી)",
       "english_name": "Strawberry Candy",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 30,
       "price_display": "₹30",
-      "portion": "candy stick",
-      "description": "Fruity Strawberry Candy - Berry sweet frozen stick treat.",
+      "portion": "Candy Stick",
+      "variants": [
+        {
+          "label": "Candy Stick",
+          "price": 30
+        }
+      ],
+      "description": "Sweet strawberry fruit stick candy supplied by Shraddha Kothi Icecream.",
+      "image": "assets/menu/strawberry_candy.jpg",
+      "webp": "assets/menu/webp/strawberry_candy.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "strawberry candy berry fruit stick સ્ટ્રોબેરી કેન્ડી"
     },
     {
       "id": "dish_20",
@@ -314,39 +659,72 @@
       "category_key": "ice-cream",
       "price": 35,
       "price_display": "₹35",
-      "portion": "candy bar",
-      "description": "Amul Frostik Bar - Chocolate-coated crunchy ice cream bar.",
+      "portion": "Candy Bar",
+      "variants": [
+        {
+          "label": "Candy Bar",
+          "price": 35
+        }
+      ],
+      "description": "Crunchy chocolate-coated Amul Frostik ice cream bar.",
+      "image": "assets/menu/frostik.jpg",
+      "webp": "assets/menu/webp/frostik.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "amul frostik frostic chocobar chocolate bar અમુલ ફ્રોસ્ટિક"
     },
     {
       "id": "dish_21",
-      "name": "રાસબરી",
+      "name": "રાસબરી (કેન્ડી)",
       "english_name": "Raspberry Candy",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 15,
       "price_display": "₹15",
-      "portion": "candy stick",
-      "description": "Raspberry Candy - Tangy raspberry ice stick.",
+      "portion": "Candy Stick",
+      "variants": [
+        {
+          "label": "Candy Stick",
+          "price": 15
+        }
+      ],
+      "description": "Refreshing tangy raspberry ice candy stick.",
+      "image": "assets/menu/raspberry_candy.jpg",
+      "webp": "assets/menu/webp/raspberry_candy.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "raspberry candy rasbari red berry stick રાસબરી કેન્ડી"
     },
     {
       "id": "dish_22",
-      "name": "ચોકલેટ કોન",
+      "name": "કોન (ચોકલેટ કોન)",
       "english_name": "Chocolate Cone",
       "category": "Ice Cream",
       "category_key": "ice-cream",
       "price": 20,
       "price_display": "₹20",
-      "portion": "waffle cone",
-      "description": "Crispy Chocolate Cone - Crunchy cone topped with chocolate dairy ice cream.",
+      "portion": "Waffle Cone",
+      "variants": [
+        {
+          "label": "Cone",
+          "price": 20
+        }
+      ],
+      "description": "Crispy waffle cone filled with chocolate dairy ice cream.",
+      "image": "assets/menu/chocolate_cone.jpg",
+      "webp": "assets/menu/webp/chocolate_cone.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": false,
+      "available": true,
+      "keywords": "cone chocolate cone choco cone waffle cornetto કોન ચોકલેટ કોન"
     },
     {
       "id": "dish_23",
@@ -356,11 +734,22 @@
       "category_key": "drinks",
       "price": 20,
       "price_display": "₹20",
-      "portion": "chilled bottle",
-      "description": "Cold Soda Beverage - Fizzy strong cola drink.",
+      "portion": "Chilled Bottle",
+      "variants": [
+        {
+          "label": "Chilled Bottle",
+          "price": 20
+        }
+      ],
+      "description": "Chilled strong fizzy cola beverage.",
+      "image": "assets/menu/thumsup.jpg",
+      "webp": "assets/menu/webp/thumsup.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "thums up thumbs up cola cold drink soda થમ્સઅપ"
     },
     {
       "id": "dish_24",
@@ -370,11 +759,22 @@
       "category_key": "drinks",
       "price": 20,
       "price_display": "₹20",
-      "portion": "chilled bottle",
-      "description": "Refreshing Lemon Soda - Chilled clear lemon-lime refreshment.",
+      "portion": "Chilled Bottle",
+      "variants": [
+        {
+          "label": "Chilled Bottle",
+          "price": 20
+        }
+      ],
+      "description": "Chilled lemon-lime refreshing soft drink.",
+      "image": "assets/menu/sprite.jpg",
+      "webp": "assets/menu/webp/sprite.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "sprite lemon lime soda cold drink સ્પ્રાઈટ"
     },
     {
       "id": "dish_25",
@@ -384,11 +784,22 @@
       "category_key": "drinks",
       "price": 20,
       "price_display": "₹20",
-      "portion": "chilled bottle",
-      "description": "Rich Mango Juice Drink - Sweet mango fruit drink.",
+      "portion": "Chilled Bottle",
+      "variants": [
+        {
+          "label": "Chilled Bottle",
+          "price": 20
+        }
+      ],
+      "description": "Chilled sweet mango fruit drink.",
+      "image": "assets/menu/maaza.jpg",
+      "webp": "assets/menu/webp/maaza.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": false
+      "popular": false,
+      "signature": false,
+      "available": true,
+      "keywords": "maaza maza mango drink juice માઝા"
     },
     {
       "id": "dish_26",
@@ -398,74 +809,96 @@
       "category_key": "drinks",
       "price": 20,
       "price_display": "₹20",
-      "portion": "chilled bottle",
-      "description": "Authentic Gujarati Soda - Heritage mixed-fruit flavored Gujarati fizzy beverage.",
+      "portion": "Chilled Bottle",
+      "variants": [
+        {
+          "label": "Chilled Bottle",
+          "price": 20
+        }
+      ],
+      "description": "Classic Gujarati spiced fruit-flavored fizzy drink.",
+      "image": "assets/menu/sosyo.jpg",
+      "webp": "assets/menu/webp/sosyo.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": false,
+      "available": true,
+      "keywords": "sosyo socio gujarati soda cold drink સોસીયો"
     },
     {
       "id": "dish_27",
-      "name": "છાસ",
-      "english_name": "Chaas (Buttermilk)",
+      "name": "ઠંડી છાસ",
+      "english_name": "Thandi Chaas (Buttermilk)",
       "category": "Drinks",
       "category_key": "drinks",
       "price": 20,
       "price_display": "₹20",
-      "portion": "glass",
-      "description": "Fresh Spiced Buttermilk - Chilled churned spiced yogurt drink with cumin and herbs.",
+      "portion": "Chilled Pack / Glass",
+      "variants": [
+        {
+          "label": "Chilled Pack / Glass",
+          "price": 20
+        }
+      ],
+      "description": "Chilled spiced buttermilk (Amul / Masala Chaas) to pair with hot Kumbhaniya and Bhajiya.",
+      "image": "assets/menu/masala_chaas.jpg",
+      "webp": "assets/menu/webp/masala_chaas.webp",
       "vegetarian": true,
       "spicy": false,
-      "popular": true
+      "popular": true,
+      "signature": false,
+      "available": true,
+      "keywords": "thandi chaas chhas chas masala chaas buttermilk amul buttermilk ઠંડી છાસ છાસ"
     }
   ],
   "faqs": [
     {
       "id": "faq_1",
       "question": "What is UMA Kumbhaniya's specialty?",
-      "answer": "Our main specialties are hot, crispy Kumbhaniya (₹50/100 gm), freshly fried Bhajiya, spiced buttermilk (Chaas ₹20), and artisanal churned ice creams like Special Gotalo and Special Malai (₹30)."
+      "answer": "Our main specialties are hot, freshly fried Gujarati Kumbhaniya Bhajiya and assorted Bhajiya (₹50 per 100 gm) served with Red chutney and Green chutney, alongside Kothi Ice Creams supplied by Shraddha Kothi Icecream."
     },
     {
       "id": "faq_2",
-      "question": "Are all food items pure vegetarian?",
-      "answer": "Yes, 100% of our items are pure vegetarian, prepared daily with fresh ingredients in clean, traditional kitchen setups."
+      "question": "What chutneys are served with Kumbhaniya and Bhajiya?",
+      "answer": "Our Kumbhaniya and Bhajiya are served fresh with signature Red chutney and Green chutney."
     },
     {
       "id": "faq_3",
-      "question": "What are your opening hours?",
-      "answer": "We are open every single day (Monday through Sunday) from 04:00 PM to 11:45 PM IST in Babra, Gujarat."
+      "question": "Who supplies your ice cream?",
+      "answer": "Our Kothi ice creams and stick candies are supplied by Shraddha Kothi Icecream, available in Cups (₹30–₹40), 250 gm (₹80–₹100), 500 gm (₹150–₹200), and 1 kg family packs (₹290–₹400), as well as candies and cones (₹15–₹35)."
     },
     {
       "id": "faq_4",
-      "question": "Do you take reservations or advance table bookings?",
-      "answer": "No, we do not have a table reservation system. We warmly welcome all walk-in guests and takeaway orders."
+      "question": "Are all food items pure vegetarian?",
+      "answer": "Yes, 100% of our snacks, ice creams, and beverages are pure vegetarian."
     },
     {
       "id": "faq_5",
-      "question": "How can I order takeaways or contact the restaurant?",
-      "answer": "You can call us directly at +91 90991 28700 for takeaway orders or visit us directly at our restaurant in Babra, Gujarat."
+      "question": "What are your opening hours?",
+      "answer": "We are open daily (Monday through Sunday) from 04:00 PM to 11:45 PM IST in Babra, Gujarat."
     },
     {
       "id": "faq_6",
-      "question": "Can I buy 1 kg tubs of ice cream for family parties?",
-      "answer": "Yes! We offer 1 kg family tubs for our specialty flavors starting from ₹290 up to ₹400."
+      "question": "How can I place a takeaway or party order?",
+      "answer": "You can call us directly at +91 90991 28700 or send an order inquiry via WhatsApp from our website. Orders are confirmed directly by the shop."
     }
   ],
   "website_content": [
     {
       "id": "content_about",
-      "topic": "About & Heritage",
-      "content": "UMA Kumbhaniya is a celebrated culinary landmark in Babra, Gujarat. We bring the warmth of home-cooked Saurashtra food with authentic recipes passed down through generations. Every dish is crafted from fresh, locally sourced ingredients."
+      "topic": "About UMA Kumbhaniya",
+      "content": "UMA Kumbhaniya (ઉમા કુંભણીયા) is a Gujarati Bhajiya, Kumbhaniya, Snacks, Cold Drinks and Ice Cream shop in Babra, Gujarat, India. We fry hot Kumbhaniya and Bhajiya fresh to order with Red and Green chutney, and serve Kothi ice creams supplied by Shraddha Kothi Icecream."
     },
     {
       "id": "content_pricing",
-      "topic": "Pricing & Taxes",
-      "content": "All snacks are priced affordably at ₹50 per 100 gm. Beverages like Sosyo, Thums Up, Sprite, Maaza, and Chaas are ₹20 each. Ice creams range from ₹15 for candy sticks up to ₹40 for signature scoops and ₹290–₹400 for 1 kg family tubs. All prices are inclusive of taxes."
+      "topic": "Menu Pricing",
+      "content": "All Bhajiya & Kumbhaniya items are ₹50 per 100 gm. Cold drinks and Thandi Chaas are ₹20. Kothi Ice Creams are ₹30–₹40 per Cup, ₹80–₹100 for 250 gm, ₹150–₹200 for 500 gm, and ₹290–₹400 for 1 kg packs. Stick candies and cones range from ₹15 to ₹35."
     },
     {
       "id": "content_location",
       "topic": "Location & Directions",
-      "content": "UMA Kumbhaniya is located in Babra, Gujarat, India (Coordinates: 21.842125° N, 71.296094° E). Conveniently accessible from major Saurashtra highways."
+      "content": "UMA Kumbhaniya is located in Babra, Gujarat, India (365421), coordinates 21.8421255° N, 71.2986685° E."
     }
   ]
 }
