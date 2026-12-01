@@ -1,0 +1,141 @@
+{
+  "brand": {
+    "name": "IntelliVertex",
+    "tagline": "Digital Solutions · Practical Business Software & Web Engineering",
+    "logo": "intellivertex.png",
+    "contact_email": "intellivertex@gmail.com",
+    "whatsapp_number": "919313254554",
+    "location": "Babra, Gujarat, India",
+    "main_website_url": "index.html",
+    "main_website_label": "UMA Kumbhaniya Website"
+  },
+  "projects": [
+    {
+      "id": "restaurant-erp-system",
+      "category_key": "restaurant",
+      "category_label": "Restaurant ERP System",
+      "badge": "2 Apps Built",
+      "title": "Restaurant ERP & Management System",
+      "short_description": "Complete restaurant ERP across two developed apps for daily billing, floor operations, accounts, and real-time device sync.",
+      "platform": "Mobile & Desktop (Sync)",
+      "tech_stack_note": "Custom Mobile & Desktop Architecture (Shared on request)",
+      "confidentiality_note": "Client business data and setups remain strictly private.",
+      "screenshots": [],
+      "workflow_preview": [
+        { "module": "Billing & Orders", "detail": "Counter, table & parcel flow" },
+        { "module": "Menu Management", "detail": "Products, pricing & categories" },
+        { "module": "Cash, UPI & Expenses", "detail": "Payment split & daily outlay" },
+        { "module": "Staff, Reports & Sync", "detail": "Role control & device sync" }
+      ],
+      "features": [
+        "Billing and order management",
+        "Table and parcel management",
+        "Menu and product management",
+        "Cash and UPI tracking",
+        "Expenses and reports",
+        "Owner and staff management",
+        "Mobile and desktop synchronization"
+      ],
+      "inquiry_service_value": "Restaurant Management Software",
+      "cta_label": "Request a Similar Solution"
+    },
+    {
+      "id": "amul-distributor-erp",
+      "category_key": "erp",
+      "category_label": "Distributor ERP",
+      "badge": "Distribution Operations",
+      "title": "Amul Distributor ERP System",
+      "short_description": "Custom ERP built for an Amul distributor to manage party-wise billing, stock levels, client ledgers, and sales reports.",
+      "platform": "Desktop / Business ERP",
+      "tech_stack_note": "Custom ERP Architecture (Shared on request)",
+      "disclaimer": "Independent software built for a distributor — not affiliated with or endorsed by Amul (GCMMF).",
+      "screenshots": [],
+      "workflow_preview": [
+        { "module": "Client Billing", "detail": "Party-wise invoices" },
+        { "module": "Stock & Inventory", "detail": "Stock movement & balances" },
+        { "module": "Client Records", "detail": "Account & sales tracking" },
+        { "module": "Business Reports", "detail": "Sales & ledger summaries" }
+      ],
+      "features": [
+        "Client-wise billing",
+        "Stock and inventory management",
+        "Client records",
+        "Sales and transaction tracking",
+        "Business reports"
+      ],
+      "inquiry_service_value": "ERP & Inventory Management Systems",
+      "cta_label": "Request a Similar Solution"
+    }
+  ],
+  "website_service_highlight": {
+    "id": "website-development-service",
+    "category_label": "Website Development",
+    "badge": "Service Offering",
+    "title": "Website Development & Modernization",
+    "short_description": "Fast, mobile-ready business websites built around real leads — demonstrated live by the UMA Kumbhaniya Website.",
+    "platform": "Responsive Web",
+    "verified_reference": {
+      "label": "Live Reference",
+      "title": "UMA Kumbhaniya Website",
+      "url": "index.html",
+      "stack": ["HTML5", "CSS3", "Vanilla JavaScript", "Node.js / Express", "Netlify Functions"]
+    },
+    "capabilities": [
+      "Business websites & product catalogs",
+      "Website redesign & mobile fixes",
+      "WhatsApp & email inquiry flows"
+    ],
+    "inquiry_service_value": "Business Websites",
+    "cta_label": "Request a Similar Solution"
+  },
+  "services": [
+    {
+      "id": "custom-software",
+      "icon": "fa-cubes",
+      "title": "Custom Software Development",
+      "description": "Tailored tools built around your exact daily workflow."
+    },
+    {
+      "id": "restaurant-software",
+      "icon": "fa-store",
+      "title": "Restaurant Management Software",
+      "description": "Billing, tables, parcels, Cash/UPI, expenses, and staff control."
+    },
+    {
+      "id": "erp-inventory",
+      "icon": "fa-boxes-stacked",
+      "title": "ERP & Inventory Management Systems",
+      "description": "Stock tracking, client billing, ledgers, and business reports."
+    },
+    {
+      "id": "billing-apps",
+      "icon": "fa-file-invoice-dollar",
+      "title": "Billing Applications",
+      "description": "Fast invoicing tools for retail counters and distributors."
+    },
+    {
+      "id": "mobile-apps",
+      "icon": "fa-mobile-screen",
+      "title": "Mobile Application Development",
+      "description": "Practical mobile apps for owners and staff with live sync."
+    },
+    {
+      "id": "desktop-apps",
+      "icon": "fa-desktop",
+      "title": "Desktop Application Development",
+      "description": "Reliable desktop workstations for billing and back-office work."
+    },
+    {
+      "id": "business-websites",
+      "icon": "fa-globe",
+      "title": "Business Websites",
+      "description": "Responsive websites with WhatsApp and inquiry integration."
+    },
+    {
+      "id": "website-redesign",
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Website Redesign & Modernization",
+      "description": "Upgrading existing websites for mobile speed and clarity."
+    }
+  ]
+}
