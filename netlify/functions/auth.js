@@ -36,11 +36,17 @@ exports.handler = async (event) => {
 
   if (event.httpMethod === 'GET') {
     const token = extractVipToken(event.headers, {});
+    const aiConfigured = Boolean(
+      (process.env.GROQ_API_KEY || '').trim()
+      || (process.env.OPENAI_API_KEY || '').trim()
+      || (process.env.AI_KEY || '').trim()
+    );
     return {
       statusCode: 200,
       headers,
       body: JSON.stringify({
         vipConfigured: isVipConfigured(),
+        aiConfigured,
         authenticated: verifyVipToken(token)
       })
     };

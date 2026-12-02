@@ -100,6 +100,11 @@ app.get('/api/ai/auth', (req, res) => {
   const token = extractVipToken(req.headers, {});
   res.json({
     vipConfigured: isVipConfigured(),
+    aiConfigured: Boolean(
+      (process.env.GROQ_API_KEY || '').trim()
+      || (process.env.OPENAI_API_KEY || '').trim()
+      || (process.env.AI_KEY || '').trim()
+    ),
     authenticated: verifyVipToken(token)
   });
 });

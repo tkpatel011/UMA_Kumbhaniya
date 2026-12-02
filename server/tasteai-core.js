@@ -87,8 +87,8 @@ function localClosedDomainEngine(userQuery) {
     };
   }
 
-  // 2. Greetings
-  if (/^(hi|hello|hey|namaste|kem cho|good morning|good afternoon|good evening|pranam)\b/i.test(q)) {
+  // 2. Greetings (English & Gujarati transliteration)
+  if (/^(?:hi+|hello|hey+|namaste|kem\s*cho|maja\s*ma|majama|su\s*chale|good\s*morning|good\s*afternoon|good\s*evening|pranam|jay\s*shri\s*krishna|jai\s*shri\s*krishna)\b/i.test(q)) {
     return verifyAndGroundResponse(
       `🙏 **Namaste! Welcome to ${r.name} (${r.gujarati_name}).**\n\nI am **TasteAI**, your food assistant grounded in our official menu. Ask me about:\n• 🌶 **Hot Kumbhaniya & Bhajiya** (All ₹50 / 100 gm with Red & Green Chutney)\n• 🍦 **Kothi Ice Creams by ${r.ice_cream_provider}** (Cups, 250g, 500g, 1kg & Candies)\n• 🥤 **Cold Drinks & Thandi Chaas** (All ₹20)\n• 🕐 **Hours:** ${r.opening_hours?.display_text}\n• 📍 **Location & Contact:** ${r.address} | ${r.phone}`,
       [{ name: 'get_restaurant_info' }]
@@ -254,13 +254,20 @@ function localClosedDomainEngine(userQuery) {
   };
 }
 
+function cleanEnvValue(value) {
+  return String(value || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+}
+
 async function runLLMCompletion({ messages, apiKey, apiUrl, modelName }) {
-  const isOpenAI = Boolean(process.env.OPENAI_API_KEY && (!apiKey || apiKey === process.env.OPENAI_API_KEY));
-  const endpoint = apiUrl
-    || process.env.LLAMA_API_URL
+  const openAiKey = cleanEnvValue(process.env.OPENAI_API_KEY);
+  const groqKey = cleanEnvValue(process.env.GROQ_API_KEY || process.env.AI_KEY);
+  const resolvedKey = cleanEnvValue(apiKey) || groqKey || openAiKey;
+  const isOpenAI = Boolean(openAiKey && (!resolvedKey || resolvedKey === openAiKey));
+  const endpoint = cleanEnvValue(apiUrl)
+    || cleanEnvValue(process.env.LLAMA_API_URL)
     || (isOpenAI ? 'https://api.openai.com/v1/chat/completions' : 'https://api.groq.com/openai/v1/chat/completions');
-  const model = modelName
-    || (isOpenAI ? (process.env.OPENAI_MODEL || 'gpt-4o-mini') : (process.env.GROQ_MODEL || process.env.LLAMA_MODEL || 'llama-3.3-70b-versatile'));
+  const model = cleanEnvValue(modelName)
+    || (isOpenAI ? (cleanEnvValue(process.env.OPENAI_MODEL) || 'gpt-4o-mini') : (cleanEnvValue(process.env.GROQ_MODEL) || cleanEnvValue(process.env.LLAMA_MODEL) || 'llama-3.3-70b-versatile'));
 
   const conversation = [
     { role: 'system', content: buildSystemPrompt() },
@@ -271,7 +278,7 @@ async function runLLMCompletion({ messages, apiKey, apiUrl, modelName }) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`
+      'Authorization': `Bearer ${resolvedKey}`
     },
     body: JSON.stringify({
       model,
@@ -279,7 +286,7 @@ async function runLLMCompletion({ messages, apiKey, apiUrl, modelName }) {
       temperature: 0.25,
       max_tokens: 600
     }),
-    signal: AbortSignal.timeout(12000)
+    signal: AbortSignal.timeout(9000)
   });
 
   if (!response.ok) {
@@ -297,23 +304,33 @@ async function runLLMCompletion({ messages, apiKey, apiUrl, modelName }) {
 }
 
 async function handleTasteAIChat({ message, history, mode, isVip, canUseSmart }) {
-  const apiKey = process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || process.env.AI_KEY || '';
+  const apiKey = cleanEnvValue(process.env.GROQ_API_KEY)
+    || cleanEnvValue(process.env.OPENAI_API_KEY)
+    || cleanEnvValue(process.env.AI_KEY);
+  let fallbackReason = null;
 
-  if (mode === 'smart' && canUseSmart && apiKey) {
-    try {
-      const llmResult = await runLLMCompletion({
-        messages: [...history, { role: 'user', content: message }],
-        apiKey,
-        apiUrl: process.env.OPENAI_API_URL
-      });
-      return { ...llmResult, modeUsed: 'smart', vip: Boolean(isVip) };
-    } catch (err) {
-      console.warn('[TasteAI] Upstream AI fallback triggered:', err.message);
+  if (mode === 'smart' && canUseSmart) {
+    if (!apiKey) {
+      fallbackReason = 'no_api_key';
+    } else {
+      try {
+        const llmResult = await runLLMCompletion({
+          messages: [...history, { role: 'user', content: message }],
+          apiKey,
+          apiUrl: process.env.OPENAI_API_URL
+        });
+        return { ...llmResult, modeUsed: 'smart', vip: Boolean(isVip) };
+      } catch (err) {
+        console.warn('[TasteAI] Upstream AI fallback triggered:', err.message);
+        fallbackReason = 'upstream_error';
+      }
     }
+  } else if (mode === 'smart' && !canUseSmart) {
+    fallbackReason = 'limit_reached';
   }
 
   const localResult = localClosedDomainEngine(message);
-  return { ...localResult, modeUsed: 'local', vip: Boolean(isVip) };
+  return { ...localResult, modeUsed: 'local', vip: Boolean(isVip), ...(fallbackReason ? { fallbackReason } : {}) };
 }
 
 module.exports = {
