@@ -267,25 +267,34 @@ async function runLLMCompletion({ messages, apiKey, apiUrl, modelName }) {
     || cleanEnvValue(process.env.LLAMA_API_URL)
     || (isOpenAI ? 'https://api.openai.com/v1/chat/completions' : 'https://api.groq.com/openai/v1/chat/completions');
   const model = cleanEnvValue(modelName)
-    || (isOpenAI ? (cleanEnvValue(process.env.OPENAI_MODEL) || 'gpt-4o-mini') : (cleanEnvValue(process.env.GROQ_MODEL) || cleanEnvValue(process.env.LLAMA_MODEL) || 'llama-3.3-70b-versatile'));
+    || (isOpenAI
+      ? (cleanEnvValue(process.env.OPENAI_MODEL) || 'gpt-4o-mini')
+      : (cleanEnvValue(process.env.GROQ_MODEL) || cleanEnvValue(process.env.OPENAI_MODEL) || cleanEnvValue(process.env.LLAMA_MODEL) || 'llama-3.3-70b-versatile'));
 
   const conversation = [
     { role: 'system', content: buildSystemPrompt() },
     ...(messages || [])
   ];
 
+  const isReasoningOss = /gpt-oss/i.test(model);
+  const requestPayload = {
+    model,
+    messages: conversation,
+    temperature: 0.25,
+    max_tokens: isReasoningOss ? 900 : 600
+  };
+  if (isReasoningOss && !isOpenAI) {
+    requestPayload.reasoning_effort = 'low';
+  }
+
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${resolvedKey}`
+      'Authorization': `Bearer ${resolvedKey}`,
+      'User-Agent': 'UMA-Kumbhaniya-TasteAI/2.0'
     },
-    body: JSON.stringify({
-      model,
-      messages: conversation,
-      temperature: 0.25,
-      max_tokens: 600
-    }),
+    body: JSON.stringify(requestPayload),
     signal: AbortSignal.timeout(9000)
   });
 
@@ -301,6 +310,15 @@ async function runLLMCompletion({ messages, apiKey, apiUrl, modelName }) {
   }
 
   return verifyAndGroundResponse(cleaned, [{ name: 'search_menu', output: { items: getDB().menu || [] } }]);
+}
+
+function classifyFallbackReason(err) {
+  const msg = String(err?.message || '');
+  const statusMatch = msg.match(/Upstream AI status (\d{3})/);
+  if (statusMatch) return `upstream_${statusMatch[1]}`;
+  if (err?.name === 'TimeoutError' || /timed? ?out|abort/i.test(msg)) return 'upstream_timeout';
+  if (/Empty AI response/i.test(msg)) return 'upstream_empty';
+  return 'upstream_error';
 }
 
 async function handleTasteAIChat({ message, history, mode, isVip, canUseSmart }) {
@@ -322,7 +340,7 @@ async function handleTasteAIChat({ message, history, mode, isVip, canUseSmart })
         return { ...llmResult, modeUsed: 'smart', vip: Boolean(isVip) };
       } catch (err) {
         console.warn('[TasteAI] Upstream AI fallback triggered:', err.message);
-        fallbackReason = 'upstream_error';
+        fallbackReason = classifyFallbackReason(err);
       }
     }
   } else if (mode === 'smart' && !canUseSmart) {
